@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>あなたのやる気、何％？</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFF6E9;
+    --bg-dot:#F3DFC2;
+    --card:#FFFFFF;
+    --ink:#23203A;
+    --sub:#6E6A85;
+    --line:#23203A;
+    --accent:#FF7A1A;
+    --accent-ink:#FFFFFF;
+    --accent-soft:#FFE8D2;
+    --teal:#12B5A5;
+    --blue:#5B8DEF;
+    --red:#FF4D4D;
+    --gauge-track:#EDE6DA;
+    --shadow:0 6px 0 rgba(35,32,58,.9);
+    --shadow-sm:0 4px 0 rgba(35,32,58,.9);
+    --chip:#FFF1DE;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#17152B;
+      --bg-dot:#262243;
+      --card:#232040;
+      --ink:#F6F1E7;
+      --sub:#B7B1D1;
+      --line:#0E0C1E;
+      --accent:#FF8A2A;
+      --accent-soft:#3A2A1E;
+      --gauge-track:#17152B;
+      --shadow:0 6px 0 rgba(0,0,0,.85);
+      --shadow-sm:0 4px 0 rgba(0,0,0,.85);
+      --chip:#2C2850;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;
+    background:
+      radial-gradient(circle at 88% -40px, var(--accent-soft) 0 130px, transparent 131px),
+      radial-gradient(circle at -50px 62%, var(--accent-soft) 0 110px, transparent 111px),
+      radial-gradient(var(--bg-dot) 2.2px, transparent 2.3px);
+    background-size:auto,auto,26px 26px;
+    background-color:var(--bg);
+    color:var(--ink);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:44px}
+  button:focus-visible,a:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+  .wrap{max-width:560px;margin:0 auto;padding:18px 16px 40px}
+  .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+  .brand{font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--sub)}
+  .brand b{color:var(--accent)}
+  .sound-btn{
+    border:2px solid var(--line);background:var(--card);color:var(--ink);
+    border-radius:999px;padding:4px 14px;font-weight:700;font-size:13px;box-shadow:0 3px 0 rgba(35,32,58,.9);
+  }
+  .sound-btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(35,32,58,.9)}
+
+  /* ---------- gauge ---------- */
+  .gauge-box{
+    background:var(--card);border:2.5px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);padding:14px 16px 16px;position:relative;
+  }
+  .gauge-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+  .gauge-label{font-weight:800;font-size:14px;letter-spacing:.08em}
+  .gauge-label small{display:block;font-weight:700;font-size:11px;color:var(--sub);letter-spacing:.04em;margin-top:1px}
+  .gauge-num{font-weight:800;font-size:40px;line-height:1;font-variant-numeric:tabular-nums}
+  .gauge-num span{font-size:20px;margin-left:1px}
+  .gauge-track{
+    margin-top:10px;height:30px;border:2.5px solid var(--line);border-radius:999px;
+    background:var(--gauge-track);overflow:hidden;position:relative;
+  }
+  .gauge-fill{
+    height:100%;width:50%;border-radius:999px;
+    background:repeating-linear-gradient(-55deg,rgba(255,255,255,.28) 0 10px,transparent 10px 20px),var(--teal);
+    transition:width .65s cubic-bezier(.22,1.4,.36,1),background-color .4s;
+  }
+  .gauge-ticks{display:flex;justify-content:space-between;font-size:10.5px;font-weight:700;color:var(--sub);margin-top:5px;padding:0 2px}
+  .delta-pop{
+    position:absolute;right:16px;top:-14px;font-weight:800;font-size:22px;opacity:0;pointer-events:none;
+    text-shadow:0 2px 0 var(--card);
+  }
+  .delta-pop.show{animation:pop 0.9s ease forwards}
+  @keyframes pop{0%{opacity:0;transform:translateY(8px) scale(.8)}25%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-22px) scale(1)}}
+
+  /* ---------- blob ---------- */
+  .stage{display:flex;align-items:center;gap:14px;margin:18px 2px 4px}
+  .blob-wrap{flex:0 0 104px;width:104px;height:104px;position:relative}
+  .blob-wrap svg{width:100%;height:100%;overflow:visible}
+  .blob-body{transition:transform .5s cubic-bezier(.22,1.4,.36,1);transform-origin:50% 92%}
+  [data-level="low"] .blob-body{transform:scaleY(.82) translateY(8px)}
+  [data-level="mid"] .blob-body{transform:scaleY(1)}
+  [data-level="high"] .blob-body{transform:scaleY(1.05) translateY(-3px)}
+  [data-level="max"] .blob-body{transform:scaleY(1.08) translateY(-5px)}
+  .zzz,.flame,.spark{opacity:0;transition:opacity .4s}
+  [data-level="low"] .zzz{opacity:1}
+  [data-level="max"] .flame{opacity:1}
+  [data-level="high"] .spark,[data-level="max"] .spark{opacity:1}
+  .eyes-open,.eyes-closed,.mouth-flat,.mouth-smile,.mouth-open{display:none}
+  [data-level="low"] .eyes-closed,[data-level="low"] .mouth-flat{display:block}
+  [data-level="mid"] .eyes-open,[data-level="mid"] .mouth-smile{display:block}
+  [data-level="high"] .eyes-open,[data-level="high"] .mouth-open{display:block}
+  [data-level="max"] .eyes-open,[data-level="max"] .mouth-open{display:block}
+  .bubble{
+    flex:1;background:var(--card);border:2.5px solid var(--line);border-radius:18px;
+    padding:12px 14px;font-weight:700;font-size:15px;line-height:1.55;position:relative;box-shadow:var(--shadow-sm);
+    min-height:64px;display:flex;align-items:center;
+  }
+  .bubble::before{
+    content:"";position:absolute;left:-11px;top:50%;width:16px;height:16px;background:var(--card);
+    border-left:2.5px solid var(--line);border-bottom:2.5px solid var(--line);
+    transform:translateY(-50%) rotate(45deg);border-bottom-left-radius:4px;
+  }
+
+  /* ---------- screens ---------- */
+  .screen{display:none}
+  .screen.active{display:block;animation:fadein .35s ease}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  h1{
+    font-size:clamp(38px,11vw,54px);line-height:1.18;font-weight:800;margin:14px 0 8px;letter-spacing:.01em;
+  }
+  h1 .pct{color:var(--accent);white-space:nowrap}
+  .lead{font-size:16px;font-weight:700;line-height:1.7;color:var(--sub);margin:0 0 16px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px;padding:0;list-style:none}
+  .chips li{
+    background:var(--chip);border:2px solid var(--line);border-radius:999px;
+    padding:5px 14px;font-weight:800;font-size:13.5px;
+  }
+  .big-btn{
+    display:block;width:100%;border:2.5px solid var(--line);border-radius:18px;
+    background:var(--accent);color:var(--accent-ink);font-size:20px;font-weight:800;
+    padding:16px;box-shadow:var(--shadow);letter-spacing:.04em;
+    transition:transform .08s,box-shadow .08s;
+  }
+  .big-btn:active{transform:translateY(5px);box-shadow:0 1px 0 rgba(35,32,58,.9)}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.7;margin:16px 2px 0;font-weight:500}
+
+  /* ---------- quiz ---------- */
+  .progress-row{display:flex;align-items:center;justify-content:space-between;margin:16px 2px 10px}
+  .q-count{font-weight:800;font-size:15px}
+  .q-count b{color:var(--accent);font-size:20px}
+  .dots{display:flex;gap:5px}
+  .dots i{width:9px;height:9px;border-radius:50%;background:var(--gauge-track);border:1.5px solid var(--line);display:block}
+  .dots i.done{background:var(--accent)}
+  .dots i.now{background:var(--card);transform:scale(1.35)}
+  .q-card{
+    background:var(--card);border:2.5px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);padding:20px 18px 18px;
+  }
+  .q-text{font-size:clamp(20px,5.6vw,25px);font-weight:800;line-height:1.5;margin:0 0 18px}
+  .choices{display:grid;gap:10px}
+  .choice{
+    display:flex;align-items:center;gap:12px;text-align:left;width:100%;
+    background:var(--bg);color:var(--ink);border:2.5px solid var(--line);border-radius:16px;
+    padding:13px 14px;font-size:16px;font-weight:700;line-height:1.45;
+    box-shadow:0 3px 0 rgba(35,32,58,.9);transition:transform .08s,background .15s,box-shadow .08s;
+  }
+  @media (prefers-color-scheme: dark){.choice{background:#1B1936}}
+  .choice:hover{transform:translateY(-1px)}
+  .choice:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(35,32,58,.9)}
+  .choice .key{
+    flex:0 0 30px;width:30px;height:30px;border-radius:50%;border:2px solid var(--line);
+    background:var(--card);display:grid;place-items:center;font-weight:800;font-size:14px;
+  }
+  .choice.picked{background:var(--accent);color:#fff}
+  .choice.picked .key{background:#fff;color:var(--accent)}
+  .choice:disabled{opacity:.85;cursor:default}
+  .choice:not(.picked):disabled{opacity:.45}
+
+  /* ---------- analyzing ---------- */
+  .analyzing{text-align:center;padding:34px 10px 10px}
+  .analyzing .msg{font-size:19px;font-weight:800;margin:0 0 8px}
+  .analyzing .sub{color:var(--sub);font-weight:700;font-size:14px;margin:0}
+  .scanbar{height:14px;border:2.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--gauge-track);margin:22px 0 6px}
+  .scanbar i{display:block;height:100%;width:40%;border-radius:999px;background:var(--accent);animation:scan .7s ease-in-out infinite alternate}
+  @keyframes scan{from{transform:translateX(-60%)}to{transform:translateX(210%)}}
+
+  /* ---------- result ---------- */
+  .result-kicker{font-weight:800;color:var(--sub);letter-spacing:.1em;font-size:13px;margin:18px 2px 6px}
+  .result-title{font-size:clamp(26px,7.4vw,34px);font-weight:800;line-height:1.35;margin:0 2px 4px}
+  .result-title .pct{color:var(--accent)}
+  .result-type{font-size:clamp(22px,6.4vw,28px);font-weight:800;margin:0 2px 14px}
+  .result-type::before{content:"「";color:var(--accent)}
+  .result-type::after{content:"」";color:var(--accent)}
+  #resultCanvas{
+    display:block;width:100%;height:auto;border:2.5px solid var(--line);border-radius:22px;
+    box-shadow:var(--shadow);background:#23203A;
+  }
+  .comment-card{
+    background:var(--card);border:2.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);
+    padding:16px 18px;margin:18px 0 0;font-size:16px;font-weight:700;line-height:1.75;
+  }
+  .stats{margin:16px 0 0;background:var(--card);border:2.5px solid var(--line);border-radius:20px;box-shadow:var(--shadow-sm);padding:16px 18px}
+  .stats h2{font-size:14px;letter-spacing:.08em;margin:0 0 12px}
+  .stat{display:grid;grid-template-columns:118px 1fr 64px;align-items:center;gap:10px;margin:10px 0;font-weight:700;font-size:14px}
+  .stat .bar{height:14px;border:2px solid var(--line);border-radius:999px;background:var(--gauge-track);overflow:hidden}
+  .stat .bar i{display:block;height:100%;width:0;border-radius:999px;transition:width .9s cubic-bezier(.22,1,.36,1)}
+  .stat .val{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 0}
+  .act-btn{
+    border:2.5px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);
+    font-size:15.5px;font-weight:800;padding:14px 8px;box-shadow:var(--shadow-sm);
+    display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;text-align:center;
+    transition:transform .08s,box-shadow .08s;
+  }
+  .act-btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(35,32,58,.9)}
+  .act-btn.primary{background:var(--accent);color:#fff;grid-column:1/-1;font-size:17px;padding:16px}
+  .act-btn.x-btn{background:#111;color:#fff}
+  .act-btn svg{flex:0 0 auto}
+  .ad-slot{
+    margin:26px auto 0;max-width:336px;min-height:104px;border:2px dashed var(--sub);
+    border-radius:14px;display:grid;place-items:center;text-align:center;padding:14px;
+    color:var(--sub);background:color-mix(in srgb,var(--card) 55%,transparent);
+  }
+  .ad-slot .pr{font-size:10.5px;font-weight:800;letter-spacing:.22em;border:1.5px solid var(--sub);border-radius:4px;padding:1px 7px;display:inline-block;margin-bottom:6px}
+  .ad-slot p{margin:0;font-size:13px;font-weight:700;line-height:1.6}
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:var(--ink);color:var(--bg);
+    font-weight:800;font-size:14.5px;padding:12px 22px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.28);white-space:nowrap;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  @media (min-width:720px){
+    .wrap{padding-top:34px}
+    .blob-wrap{flex-basis:124px;width:124px;height:124px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="toprow">
+    <div class="brand">やる気<b>メーター</b>診断</div>
+    <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">音 ON</button>
+  </div>
+
+  <!-- gauge (always visible) -->
+  <div class="gauge-box" id="gaugeBox">
+    <div class="delta-pop" id="deltaPop" aria-hidden="true"></div>
+    <div class="gauge-head">
+      <div class="gauge-label">やる気ゲージ<small id="gaugeCaption">まだ測っていません</small></div>
+      <div class="gauge-num" aria-live="polite"><span id="gaugeNum">?</span><span>％</span></div>
+    </div>
+    <div class="gauge-track" role="progressbar" aria-label="やる気ゲージ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" id="gaugeBar">
+      <div class="gauge-fill" id="gaugeFill"></div>
+    </div>
+    <div class="gauge-ticks"><span>0 布団</span><span>25</span><span>50</span><span>75</span><span>100 燃焼</span></div>
+  </div>
+
+  <!-- blob + bubble -->
+  <div class="stage" id="stage" data-level="low">
+    <div class="blob-wrap" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <g class="zzz" fill="#5B8DEF" font-family="inherit" font-weight="800">
+          <text x="86" y="26" font-size="17">z</text>
+          <text x="97" y="14" font-size="13">z</text>
+        </g>
+        <g class="flame">
+          <path d="M60 2 C66 14 76 18 74 30 C72 40 64 44 60 44 C56 44 48 40 46 30 C44 18 54 14 60 2Z" fill="#FF7A1A" stroke="#23203A" stroke-width="2.5"/>
+          <path d="M60 18 C63 24 67 26 66 32 C65 37 62 39 60 39 C58 39 55 37 54 32 C53 26 57 24 60 18Z" fill="#FFC53D"/>
+        </g>
+        <g class="spark" stroke="#FFB020" stroke-width="3.5" stroke-linecap="round">
+          <path d="M14 34 L8 26"/><path d="M106 34 L112 26"/><path d="M10 58 L2 56"/><path d="M110 58 L118 56"/>
+        </g>
+        <g class="blob-body">
+          <ellipse cx="60" cy="108" rx="34" ry="6" fill="rgba(35,32,58,.18)"/>
+          <path d="M24 104 C20 70 30 40 60 40 C90 40 100 70 96 104 C96 108 24 108 24 104Z" fill="#FFD66B" stroke="#23203A" stroke-width="3"/>
+          <circle cx="42" cy="82" r="6.5" fill="#FF9E7A" opacity=".75"/>
+          <circle cx="78" cy="82" r="6.5" fill="#FF9E7A" opacity=".75"/>
+          <g class="eyes-closed" stroke="#23203A" stroke-width="3.2" stroke-linecap="round" fill="none">
+            <path d="M40 70 Q47 75 54 70"/><path d="M66 70 Q73 75 80 70"/>
+          </g>
+          <g class="eyes-open" fill="#23203A">
+            <circle cx="47" cy="69" r="4.2"/><circle cx="73" cy="69" r="4.2"/>
+            <circle cx="48.5" cy="67.5" r="1.4" fill="#fff"/><circle cx="74.5" cy="67.5" r="1.4" fill="#fff"/>
+          </g>
+          <path class="mouth-flat" d="M54 86 L66 86" stroke="#23203A" stroke-width="3.2" stroke-linecap="round"/>
+          <path class="mouth-smile" d="M52 84 Q60 91 68 84" stroke="#23203A" stroke-width="3.2" stroke-linecap="round" fill="none"/>
+          <g class="mouth-open">
+            <ellipse cx="60" cy="87" rx="7" ry="8" fill="#8A3B2E" stroke="#23203A" stroke-width="2.5"/>
+            <ellipse cx="60" cy="91" rx="4.5" ry="3.4" fill="#FF8FA3"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="bubble" id="bubble">ねむい…。でも、あなたのやる気は測れる気がする。</div>
+  </div>
+
+  <!-- START -->
+  <section class="screen active" id="screenStart">
+    <h1>あなたのやる気、<span class="pct">何％？</span></h1>
+    <p class="lead">日常の質問に答えるだけ。今この瞬間のやる気を、ゲージとタイプ名でお知らせします。</p>
+    <ul class="chips">
+      <li>全9問</li><li>約40秒</li><li>登録不要</li><li>結果は画像で保存OK</li>
+    </ul>
+    <button class="big-btn" id="startBtn" type="button">やる気を測る</button>
+    <p class="note">※これは今の気分によるネタ診断です。明日の朝には、まったく違う結果になっているかもしれません。それがやる気です。</p>
+  </section>
+
+  <!-- QUIZ -->
+  <section class="screen" id="screenQuiz" aria-label="質問">
+    <div class="progress-row">
+      <div class="q-count">Q<b id="qNow">1</b> / 9</div>
+      <div class="dots" id="dots" aria-hidden="true"></div>
+    </div>
+    <div class="q-card">
+      <h2 class="q-text" id="qText" tabindex="-1"></h2>
+      <div class="choices" id="choices"></div>
+    </div>
+  </section>
+
+  <!-- ANALYZING -->
+  <section class="screen" id="screenAnalyzing" aria-label="測定中">
+    <div class="analyzing">
+      <p class="msg" id="analyzeMsg">測定中…</p>
+      <p class="sub">ゲージを最終調整しています</p>
+      <div class="scanbar" aria-hidden="true"><i></i></div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="screenResult" aria-label="診断結果">
+    <p class="result-kicker">測定結果</p>
+    <h2 class="result-title" id="resultTitle" tabindex="-1">あなたのやる気は <span class="pct" id="resultPct">--％</span></h2>
+    <p class="result-type" id="resultType">----</p>
+    <canvas id="resultCanvas" width="1080" height="1080" role="img" aria-label="結果画像"></canvas>
+
+    <div class="comment-card" id="resultComment"></div>
+
+    <div class="stats">
+      <h2>くわしい内訳（推定）</h2>
+      <div class="stat"><span>布団の引力</span><span class="bar"><i id="statFutonBar" style="background:#5B8DEF"></i></span><span class="val" id="statFutonVal"></span></div>
+      <div class="stat"><span>締切ブースト</span><span class="bar"><i id="statDeadlineBar" style="background:#FF7A1A"></i></span><span class="val" id="statDeadlineVal"></span></div>
+      <div class="stat"><span>推定稼働時間</span><span class="bar"><i id="statRunBar" style="background:#12B5A5"></i></span><span class="val" id="statRunVal"></span></div>
+    </div>
+
+    <div class="actions">
+      <button class="act-btn primary" id="saveBtn" type="button">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m6 10 6 6 6-6"/><path d="M4 21h16"/></svg>
+        結果画像を保存
+      </button>
+      <a class="act-btn x-btn" id="shareBtn" href="#" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.2l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20Z"/></svg>
+        Xで共有
+      </a>
+      <button class="act-btn" id="copyBtn" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+        結果をコピー
+      </button>
+      <button class="act-btn" id="retryBtn" type="button" style="grid-column:1/-1">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>
+        もう一度測る（質問が変わります）
+      </button>
+    </div>
+
+    <div class="ad-slot" aria-label="広告枠">
+      <div>
+        <span class="pr">PR</span>
+        <p>広告スペース<br>320 × 100</p>
+      </div>
+    </div>
+    <p class="note" style="text-align:center">友達のやる気も測って、％を見せ合いましょう。</p>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  // score: 0 = 布団寄り … 3 = 燃焼寄り
+  var QUESTIONS = [
+    { q:"朝起きて、最初にすることは？", a:[
+      [0,"スマホで布団の中から世界を確認する"],
+      [1,"「あと5分」を3回繰り返す"],
+      [2,"水を飲んで、顔を洗う"],
+      [3,"起きた瞬間に今日の予定を思い出して動く"]]},
+    { q:"締切まであと1週間。どうする？", a:[
+      [0,"締切はまだ「概念」だと思っている"],
+      [1,"とりあえずフォルダだけ作る"],
+      [2,"少しずつ進めて様子を見る"],
+      [3,"もう半分終わらせておく"]]},
+    { q:"あなたのやる気スイッチは、どこにあると思う？", a:[
+      [0,"布団の中に置き忘れた"],
+      [1,"締切の1時間前に出現する"],
+      [2,"好きな音楽をかけると入る"],
+      [3,"体を動かせば勝手に入る"]]},
+    { q:"部屋の掃除、気づいたらどうなってる？", a:[
+      [0,"床が見えなくなってから考える"],
+      [1,"来客の前日に慌ててやる"],
+      [2,"気になったら10分だけやる"],
+      [3,"散らかる前に元の場所へ戻す"]]},
+    { q:"返信しなきゃいけない連絡が来た。", a:[
+      [0,"既読のまま、心の中で返信した"],
+      [1,"夜にまとめて返すつもりでいる"],
+      [2,"用件だけ短く返す"],
+      [3,"読んだらすぐ返す"]]},
+    { q:"休日の午前中、だいたい何してる？", a:[
+      [0,"昼まで布団と一体化している"],
+      [1,"動画を見ていたら昼だった"],
+      [2,"のんびり朝ごはんを食べる"],
+      [3,"朝から外に出かける"]]},
+    { q:"新しいことを始めるときの自分は？", a:[
+      [0,"調べるだけで満足しがち"],
+      [1,"道具を揃えて安心する"],
+      [2,"まず小さく試してみる"],
+      [3,"始めてから考える"]]},
+    { q:"「今日は運動しよう」と思った日。", a:[
+      [0,"思ったことで、今日の運動は完了"],
+      [1,"ストレッチ動画を保存した"],
+      [2,"散歩くらいは行く"],
+      [3,"予定通り体を動かす"]]},
+    { q:"作業机についた直後、まず何が起きる？", a:[
+      [0,"机の掃除が始まる（終わらない）"],
+      [1,"スマホを置く場所で悩む"],
+      [2,"タイマーを25分セットする"],
+      [3,"一番重いタスクから片づける"]]},
+    { q:"誰かに「手伝って」と頼まれたら？", a:[
+      [0,"心の中で一旦寝かせる"],
+      [1,"できる範囲だけ引き受ける"],
+      [2,"まず話を聞いて、動く"],
+      [3,"「任せて」と即答する"]]},
+    { q:"冷蔵庫に食材がある夜のごはん。", a:[
+      [0,"見るだけ見て、デリバリーを開く"],
+      [1,"簡単なものだけ作る"],
+      [2,"あるもので何とかする"],
+      [3,"献立を組んで作り置きまでする"]]},
+    { q:"明日の準備、いつやる？", a:[
+      [0,"明日の自分が何とかする"],
+      [1,"寝る直前に慌てて詰める"],
+      [2,"前夜にだいたい揃える"],
+      [3,"チェックリストで確認済み"]]},
+    { q:"目標を立てたあとの自分は？", a:[
+      [0,"立てた満足感で数日過ごす"],
+      [1,"たまに思い出して焦る"],
+      [2,"小さな一歩を決める"],
+      [3,"期限と行動まで決める"]]},
+    { q:"雨の日に予定が入っていたら？", a:[
+      [0,"雨を理由に全部キャンセルしたい"],
+      [1,"家でできることに切り替える"],
+      [2,"傘を持って普通に出る"],
+      [3,"雨でも予定は予定。行く"]]}
+  ];
+
+  var TYPES = [
+    { max:9,   name:"布団の住人",       comment:"やる気は現在、布団の中で充電中。無理に起こすと機嫌が悪くなります。まずは温かい飲み物と、5分だけの小さな一歩から。", run:"約12分" },
+    { max:24,  name:"省エネ運転中",     comment:"必要最低限のエネルギーで賢く生きています。やる気がないのではなく、配分が上手いだけかもしれません。たぶん。", run:"約45分" },
+    { max:39,  name:"充電中（残り不明）", comment:"あと少しで動き出せそうな気配。きっかけは音楽か、誰かの一言か、締切の足音か。充電ケーブルは抜かないでください。", run:"約1.5時間" },
+    { max:54,  name:"締切駆動型",       comment:"普段は穏やか、締切が近づくと本気を出すタイプ。追い込まれたときの集中力は本物です。できれば前日に出したいところ。", run:"約3時間" },
+    { max:69,  name:"そこそこエンジン搭載", comment:"やる気と休息のバランスが取れています。無理なく進めて、ちゃんと休める。実はいちばん長持ちするタイプです。", run:"約5時間" },
+    { max:84,  name:"やる気フルスロットル", comment:"エンジン全開。やりたいことが次々浮かんで、手が追いつかないくらい。勢いのまま、今日いちばん重いタスクを片づけましょう。", run:"約8時間" },
+    { max:94,  name:"燃えてる人",       comment:"周りまで熱くなるほどのやる気。ただし燃料は有限です。水と休憩を挟みながら燃えると、もっと遠くまで行けます。", run:"約12時間" },
+    { max:100, name:"燃え尽き注意",     comment:"やる気が限界突破しています。すごい。でも明日の自分への貯金も忘れずに。今夜は早めに布団へ帰りましょう。", run:"フル稼働" }
+  ];
+
+  var REACTIONS = {
+    0:["わかる。その気持ち、布団が知ってる。","正直でよろしい。ゲージが下がった。","布団の引力が強まっています…。"],
+    1:["うんうん、様子見も大事。","その一歩、意外と効くんです。","じわっと充電されてる気配。"],
+    2:["お、エンジンかかってきた。","いいペース。その調子。","ゲージがうれしそうに上がった。"],
+    3:["強い。まぶしいくらい強い。","やる気が音を立てて上がった！","その勢い、少し分けてほしい。"]
+  };
+
+  var ANALYZE_MSGS = [
+    "布団との距離を計測中…",
+    "締切までの余裕を計算中…",
+    "やる気スイッチの位置を特定中…",
+    "心のエンジン音を聞いています…"
+  ];
+
+  /* ---------------- state ---------------- */
+  var TOTAL_Q = 9;
+  var quiz = [], idx = 0, totalScore = 0, gaugeVal = 50, locked = false;
+  var result = null;
+  var soundOn = true, audioCtx = null;
+
+  /* ---------------- dom ---------------- */
+  function $(id){ return document.getElementById(id); }
+  var screens = { start:$("screenStart"), quiz:$("screenQuiz"), analyzing:$("screenAnalyzing"), result:$("screenResult") };
+  var gaugeFill=$("gaugeFill"), gaugeNum=$("gaugeNum"), gaugeBar=$("gaugeBar"),
+      gaugeCaption=$("gaugeCaption"), deltaPop=$("deltaPop"), stage=$("stage"), bubble=$("bubble");
+
+  function show(name){
+    Object.keys(screens).forEach(function(k){ screens[k].classList.toggle("active", k===name); });
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function shuffle(arr){
+    var a=arr.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=a[i];a[i]=a[j];a[j]=t; }
+    return a;
+  }
+  function colorFor(p){
+    if(p<25) return "#5B8DEF";
+    if(p<50) return "#12B5A5";
+    if(p<75) return "#7BC950";
+    if(p<90) return "#FF7A1A";
+    return "#FF4D4D";
+  }
+  function levelFor(p){
+    if(p<25) return "low";
+    if(p<60) return "mid";
+    if(p<88) return "high";
+    return "max";
+  }
+  function setGauge(p, animateNum){
+    p = Math.max(0, Math.min(100, Math.round(p)));
+    var from = gaugeVal;
+    gaugeVal = p;
+    gaugeFill.style.width = p + "%";
+    gaugeFill.style.backgroundColor = colorFor(p);
+    gaugeBar.setAttribute("aria-valuenow", p);
+    stage.setAttribute("data-level", levelFor(p));
+    if(animateNum && from !== p){
+      var t0 = performance.now(), dur = 550;
+      (function step(t){
+        var k = Math.min(1, (t - t0) / dur);
+        gaugeNum.textContent = Math.round(from + (p - from) * k);
+        if(k < 1) requestAnimationFrame(step);
+      })(t0);
+    } else {
+      gaugeNum.textContent = p;
+    }
+  }
+  function popDelta(d){
+    if(d === 0) return;
+    deltaPop.textContent = (d > 0 ? "+" : "") + d;
+    deltaPop.style.color = d > 0 ? "#FF7A1A" : "#5B8DEF";
+    deltaPop.classList.remove("show");
+    void deltaPop.offsetWidth;
+    deltaPop.classList.add("show");
+  }
+  function say(text){ bubble.textContent = text; }
+
+  /* ---------------- sound ---------------- */
+  function beep(freq, dur, delay){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime + (delay || 0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.12, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t); o.stop(t + dur + 0.05);
+    }catch(e){ /* sound is optional */ }
+  }
+  $("soundBtn").addEventListener("click", function(){
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "音 ON" : "音 OFF";
+    this.setAttribute("aria-pressed", soundOn ? "true" : "false");
+    if(soundOn) beep(660, 0.12);
+  });
+
+  /* ---------------- quiz flow ---------------- */
+  function startQuiz(){
+    quiz = shuffle(QUESTIONS).slice(0, TOTAL_Q);
+    idx = 0; totalScore = 0; locked = false; result = null;
+    gaugeCaption.textContent = "測定中…答えるたびに動きます";
+    setGauge(50, false);
+    say("正直に答えてね。かっこつけるとゲージがバレます。");
+    buildDots();
+    show("quiz");
+    renderQuestion();
+    beep(523, 0.12); beep(784, 0.14, 0.1);
+  }
+  function buildDots(){
+    var d = $("dots"); d.innerHTML = "";
+    for(var i=0;i<TOTAL_Q;i++){ d.appendChild(document.createElement("i")); }
+  }
+  function paintDots(){
+    var dots = $("dots").children;
+    for(var i=0;i<dots.length;i++){
+      dots[i].className = i < idx ? "done" : (i === idx ? "now" : "");
+    }
+  }
+  function renderQuestion(){
+    locked = false;
+    $("qNow").textContent = idx + 1;
+    paintDots();
+    var item = quiz[idx];
+    $("qText").textContent = item.q;
+    var box = $("choices");
+    box.innerHTML = "";
+    var keys = ["A","B","C","D"];
+    shuffle(item.a).forEach(function(opt, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      var key = document.createElement("span"); key.className = "key"; key.textContent = keys[i];
+      var label = document.createElement("span"); label.textContent = opt[1];
+      btn.appendChild(key); btn.appendChild(label);
+      btn.addEventListener("click", function(){ answer(opt[0], btn); });
+      box.appendChild(btn);
+    });
+  }
+  function answer(score, btn){
+    if(locked) return;
+    locked = true;
+    btn.classList.add("picked");
+    var all = $("choices").querySelectorAll(".choice");
+    all.forEach(function(b){ b.disabled = true; });
+
+    totalScore += score;
+    var answered = idx + 1;
+    // projected final % from answers so far; gauge converges to it
+    var projected = 2 + (totalScore / (answered * 3)) * 96;
+    var w = (TOTAL_Q - answered) * 0.55;
+    var estimate = (50 * w + projected * answered) / (w + answered);
+    var before = gaugeVal;
+    setGauge(estimate, true);
+    popDelta(Math.round(estimate) - before);
+    var pool = REACTIONS[score];
+    say(pool[Math.floor(Math.random() * pool.length)]);
+    beep(380 + score * 140, 0.13);
+    if(score === 3) beep(880, 0.12, 0.09);
+
+    setTimeout(function(){
+      idx++;
+      if(idx < TOTAL_Q){ renderQuestion(); }
+      else { analyze(); }
+    }, 780);
+  }
+  function analyze(){
+    show("analyzing");
+    gaugeCaption.textContent = "最終調整中…";
+    say("ちょっと待ってね。計算してる。");
+    var msg = $("analyzeMsg");
+    var order = shuffle(ANALYZE_MSGS);
+    msg.textContent = order[0];
+    var sweep = [18, 86, 34, 72];
+    sweep.forEach(function(v, i){
+      setTimeout(function(){ setGauge(v, true); if(order[i+1]) msg.textContent = order[i+1]; }, 260 * (i + 1));
+    });
+    setTimeout(showResult, 1450);
+  }
+
+  /* ---------------- result ---------------- */
+  function computeResult(){
+    var pct = Math.round(2 + (totalScore / (TOTAL_Q * 3)) * 96);
+    var type = TYPES.filter(function(t){ return pct <= t.max; })[0] || TYPES[TYPES.length-1];
+    return { pct:pct, type:type };
+  }
+  function showResult(){
+    result = computeResult();
+    var pct = result.pct, type = result.type;
+    gaugeCaption.textContent = "測定完了";
+    setGauge(pct, true);
+    say(pct < 25 ? "今日は省エネでいこう。それも立派な戦略。"
+        : pct < 60 ? "いいバランス。無理なく進めそう。"
+        : pct < 88 ? "燃えてる！その勢いでいこう。"
+        : "燃えすぎ注意。水を飲んでね。");
+    $("resultPct").textContent = pct + "％";
+    $("resultType").textContent = type.name;
+    $("resultComment").textContent = type.comment;
+
+    var futon = Math.max(2, Math.min(98, Math.round(100 - pct * 0.92)));
+    var deadline = Math.max(8, Math.min(97, Math.round(96 - pct * 0.62)));
+    var runBar = Math.max(4, pct);
+    $("statFutonVal").textContent = futon + "％";
+    $("statDeadlineVal").textContent = deadline + "％";
+    $("statRunVal").textContent = type.run;
+    result.futon = futon; result.deadline = deadline;
+
+    show("result");
+    drawResultImage(0);
+    // count-up on the canvas + stat bars
+    var t0 = performance.now(), dur = 900;
+    (function step(t){
+      var k = Math.min(1, (t - t0) / dur);
+      var eased = 1 - Math.pow(1 - k, 3);
+      drawResultImage(Math.round(pct * eased));
+      if(k < 1) requestAnimationFrame(step);
+    })(t0);
+    requestAnimationFrame(function(){
+      $("statFutonBar").style.width = futon + "%";
+      $("statDeadlineBar").style.width = deadline + "%";
+      $("statRunBar").style.width = runBar + "%";
+    });
+    beep(659, 0.14); beep(880, 0.16, 0.12); beep(1175, 0.2, 0.24);
+    $("resultTitle").focus({ preventScroll:true });
+
+    var shareText = "私のやる気は " + pct + "％「" + type.name + "」でした。\n" + type.comment + "\n#やる気診断 #あなたのやる気何パーセント";
+    $("shareBtn").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(shareText);
+    result.shareText = shareText;
+  }
+
+  /* ---------------- result image (canvas) ---------------- */
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight){
+    var line = "", yy = y;
+    for(var i=0;i<text.length;i++){
+      var test = line + text[i];
+      if(ctx.measureText(test).width > maxWidth && line){
+        ctx.fillText(line, x, yy); line = text[i]; yy += lineHeight;
+      } else line = test;
+    }
+    if(line) ctx.fillText(line, x, yy);
+    return yy;
+  }
+  function drawBlob(ctx, cx, cy, s, pct){
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(s, s);
+    var squash = pct < 25 ? 0.84 : pct < 60 ? 1 : 1.06;
+    ctx.scale(1, squash);
+    // flame
+    if(pct >= 88){
+      ctx.beginPath();
+      ctx.moveTo(0, -118);
+      ctx.bezierCurveTo(14, -92, 34, -84, 30, -58);
+      ctx.bezierCurveTo(27, -38, 12, -30, 0, -30);
+      ctx.bezierCurveTo(-12, -30, -27, -38, -30, -58);
+      ctx.bezierCurveTo(-34, -84, -14, -92, 0, -118);
+      ctx.fillStyle = "#FF7A1A"; ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = "#23203A"; ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, -82);
+      ctx.bezierCurveTo(7, -68, 15, -64, 13, -50);
+      ctx.bezierCurveTo(11, -40, 5, -36, 0, -36);
+      ctx.bezierCurveTo(-5, -36, -11, -40, -13, -50);
+      ctx.bezierCurveTo(-15, -64, -7, -68, 0, -82);
+      ctx.fillStyle = "#FFC53D"; ctx.fill();
+    }
+    if(pct < 25){
+      ctx.fillStyle = "#8FB4FF"; ctx.font = "800 40px 'M PLUS Rounded 1c', sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText("z", 62, -62);
+      ctx.font = "800 30px 'M PLUS Rounded 1c', sans-serif";
+      ctx.fillText("z", 88, -88);
+    }
+    // body
+    ctx.beginPath();
+    ctx.moveTo(-72, 62);
+    ctx.bezierCurveTo(-80, -6, -58, -52, 0, -52);
+    ctx.bezierCurveTo(58, -52, 80, -6, 72, 62);
+    ctx.quadraticCurveTo(0, 74, -72, 62);
+    ctx.fillStyle = "#FFD66B"; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = "#23203A"; ctx.stroke();
+    // cheeks
+    ctx.fillStyle = "rgba(255,158,122,.8)";
+    ctx.beginPath(); ctx.arc(-38, 26, 13, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(38, 26, 13, 0, Math.PI*2); ctx.fill();
+    // eyes + mouth
+    ctx.strokeStyle = "#23203A"; ctx.lineWidth = 6; ctx.lineCap = "round";
+    if(pct < 25){
+      ctx.beginPath(); ctx.moveTo(-40, 8); ctx.quadraticCurveTo(-26, 18, -12, 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(12, 8); ctx.quadraticCurveTo(26, 18, 40, 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-12, 38); ctx.lineTo(12, 38); ctx.stroke();
+    } else {
+      ctx.fillStyle = "#23203A";
+      ctx.beginPath(); ctx.arc(-26, 6, 8, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(26, 6, 8, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(-23, 3, 2.8, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(29, 3, 2.8, 0, Math.PI*2); ctx.fill();
+      if(pct < 60){
+        ctx.beginPath(); ctx.moveTo(-16, 32); ctx.quadraticCurveTo(0, 46, 16, 32); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.ellipse(0, 38, 14, 16, 0, 0, Math.PI*2);
+        ctx.fillStyle = "#8A3B2E"; ctx.fill(); ctx.lineWidth = 5; ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(0, 46, 9, 6.5, 0, 0, Math.PI*2);
+        ctx.fillStyle = "#FF8FA3"; ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawResultImage(displayPct){
+    if(!result) return;
+    var canvas = $("resultCanvas"), ctx = canvas.getContext("2d");
+    var W = canvas.width, H = canvas.height, pct = result.pct;
+    var accent = colorFor(pct);
+    // bg
+    ctx.fillStyle = "#23203A"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "rgba(255,255,255,.07)";
+    for(var x=40;x<W;x+=64) for(var y=40;y<H;y+=64){
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.fillStyle = "rgba(255,122,26,.16)";
+    ctx.beginPath(); ctx.arc(W-40, 30, 190, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(10, H-60, 150, 0, Math.PI*2); ctx.fill();
+    // card
+    roundRect(ctx, 56, 56, W-112, H-112, 44);
+    ctx.fillStyle = "#FFF9EF"; ctx.fill();
+    ctx.lineWidth = 6; ctx.strokeStyle = "#141126"; ctx.stroke();
+
+    ctx.textAlign = "center"; ctx.fillStyle = "#6E6A85";
+    ctx.font = "800 34px 'M PLUS Rounded 1c', sans-serif";
+    ctx.fillText("あなたのやる気、何％？", W/2, 148);
+
+    drawBlob(ctx, W/2, 335, 1.35, pct);
+
+    ctx.fillStyle = "#23203A";
+    ctx.font = "800 52px 'M PLUS Rounded 1c', sans-serif";
+    ctx.fillText("私のやる気は", W/2, 512);
+
+    ctx.fillStyle = accent;
+    ctx.font = "800 190px 'M PLUS Rounded 1c', sans-serif";
+    var numText = String(displayPct);
+    ctx.fillText(numText, W/2 - 46, 700);
+    var numW = ctx.measureText(numText).width;
+    ctx.font = "800 76px 'M PLUS Rounded 1c', sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText("％", W/2 - 46 + numW/2 + 14, 700);
+    ctx.textAlign = "center";
+
+    // gauge bar
+    var gx = 150, gw = W - 300, gy = 728, gh = 44;
+    roundRect(ctx, gx, gy, gw, gh, 22);
+    ctx.fillStyle = "#EDE6DA"; ctx.fill();
+    ctx.save();
+    roundRect(ctx, gx, gy, gw, gh, 22); ctx.clip();
+    ctx.fillStyle = accent;
+    ctx.fillRect(gx, gy, gw * (displayPct/100), gh);
+    ctx.fillStyle = "rgba(255,255,255,.28)";
+    for(var sx = gx - gh; sx < gx + gw; sx += 44){
+      ctx.beginPath();
+      ctx.moveTo(sx, gy + gh); ctx.lineTo(sx + 20, gy); ctx.lineTo(sx + 40, gy); ctx.lineTo(sx + 20, gy + gh);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    roundRect(ctx, gx, gy, gw, gh, 22);
+    ctx.lineWidth = 5; ctx.strokeStyle = "#23203A"; ctx.stroke();
+
+    ctx.fillStyle = "#23203A";
+    ctx.font = "800 64px 'M PLUS Rounded 1c', sans-serif";
+    ctx.fillText("「" + result.type.name + "」", W/2, 858);
+
+    ctx.fillStyle = "#6E6A85";
+    ctx.font = "700 29px 'M PLUS Rounded 1c', sans-serif";
+    wrapText(ctx, result.type.comment, W/2, 908, W - 260, 40);
+  }
+
+  /* ---------------- actions ---------------- */
+  var toastTimer = null;
+  function toast(text){
+    var el = $("toast");
+    el.textContent = text;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 2200);
+  }
+  $("startBtn").addEventListener("click", startQuiz);
+  $("retryBtn").addEventListener("click", function(){
+    ["statFutonBar","statDeadlineBar","statRunBar"].forEach(function(id){ $(id).style.width = "0"; });
+    startQuiz();
+  });
+  $("saveBtn").addEventListener("click", function(){
+    if(!result) return;
+    drawResultImage(result.pct);
+    var canvas = $("resultCanvas");
+    var a = document.createElement("a");
+    a.download = "yaruki-" + result.pct + "percent.png";
+    a.href = canvas.toDataURL("image/png");
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("結果画像を保存しました");
+    beep(880, 0.12);
+  });
+  $("copyBtn").addEventListener("click", function(){
+    if(!result) return;
+    var text = result.shareText;
+    function done(){ toast("結果をコピーしました"); beep(880, 0.12); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ toast("コピーできませんでした"); }
+      ta.remove();
+    }
+  });
+
+  // initial gauge
+  gaugeFill.style.width = "50%";
+  gaugeFill.style.backgroundColor = "#C9C2B4";
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ if(result) drawResultImage(result.pct); });
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1042 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>線香花火、落とすな</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", sans-serif;
+    background: #070b1d; color: #f3ead8;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  #scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  .vignette { position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse at 50% 55%, transparent 55%, rgba(2,4,14,.55) 100%); }
+  .serif { font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif; }
+
+  /* ---------- HUD ---------- */
+  #hud { position: fixed; top: 0; left: 0; right: 0; padding: calc(14px + env(safe-area-inset-top,0px)) 18px 0;
+    display: flex; align-items: flex-start; justify-content: space-between; pointer-events: none; z-index: 5;
+    opacity: 0; transition: opacity .6s; }
+  #hud.on { opacity: 1; }
+  #hud .stage { font-size: 13px; letter-spacing: .35em; color: #d8c9a3; white-space: nowrap; }
+  #hud .stage b { display: block; font-size: 21px; letter-spacing: .3em; color: #f7ecd2; font-weight: 700; margin-top: 2px; }
+  #hud .time { text-align: right; }
+  #hud .time .num { font-size: 40px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums;
+    color: #fff6df; text-shadow: 0 0 18px rgba(255,190,90,.45); }
+  #hud .time .unit { font-size: 14px; color: #d8c9a3; margin-left: 2px; }
+  #hud .time .goal { font-size: 11px; letter-spacing: .2em; color: #9d94b8; margin-top: 3px; }
+  #progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 6;
+    background: linear-gradient(90deg, #b97e2e, #ffd98a); box-shadow: 0 0 8px rgba(255,200,110,.8); }
+  #muteBtn { position: fixed; right: 14px; bottom: calc(16px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    z-index: 20; width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(243,234,216,.28);
+    background: rgba(10,14,34,.55); color: #f3ead8; display: grid; place-items: center; cursor: pointer;
+    backdrop-filter: blur(6px); }
+  #muteBtn svg { width: 20px; height: 20px; }
+  #muteBtn .off-line { display: none; }
+  #muteBtn.muted .waves { display: none; }
+  #muteBtn.muted .off-line { display: block; }
+
+  #windNote { position: fixed; top: 21%; left: 0; right: 0; text-align: center; z-index: 5; pointer-events: none;
+    font-size: 15px; letter-spacing: .5em; color: #cfd8f2; opacity: 0; transition: opacity .5s;
+    text-shadow: 0 1px 12px rgba(0,0,0,.8); }
+  #windNote.on { opacity: .92; }
+  #stageFlash { position: fixed; top: 34%; left: 0; right: 0; text-align: center; z-index: 5; pointer-events: none;
+    opacity: 0; }
+  #stageFlash .kana { font-size: 13px; letter-spacing: .6em; color: #cbbd97; }
+  #stageFlash .name { font-size: 54px; font-weight: 800; letter-spacing: .28em; text-indent: .28em; color: #fff3d6;
+    text-shadow: 0 0 34px rgba(255,186,84,.65), 0 2px 18px rgba(0,0,0,.7); margin-top: 4px; }
+  #stageFlash.show { animation: stageIn 2.4s ease forwards; }
+  @keyframes stageIn {
+    0% { opacity: 0; transform: translateY(14px); filter: blur(6px); }
+    18% { opacity: 1; transform: none; filter: none; }
+    72% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-10px); filter: blur(4px); }
+  }
+  #hint { position: fixed; left: 0; right: 0; bottom: calc(30px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    text-align: center; font-size: 13px; letter-spacing: .18em; color: rgba(243,234,216,.75); z-index: 5;
+    pointer-events: none; opacity: 0; transition: opacity .8s; text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+  #hint.on { opacity: 1; }
+
+  /* ---------- overlays ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; padding: 24px 22px calc(28px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    text-align: center; transition: opacity .7s; }
+  .overlay.hidden { display: none; }
+  .overlay { animation: overlayIn .7s ease; }
+  @keyframes overlayIn { from { opacity: 0; } to { opacity: 1; } }
+  #startOverlay { background: linear-gradient(180deg, rgba(4,6,20,.25), transparent 40%, rgba(3,5,16,.55)); justify-content: flex-end; overflow-y: auto; padding-bottom: calc(5vh + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))); }
+  @media (max-height: 700px) {
+    #startOverlay { justify-content: center; padding-top: calc(18px + env(safe-area-inset-top,0px)); }
+    h1.title { font-size: clamp(32px, 9vw, 48px); }
+    .instruction { margin-top: 12px; }
+    .stages-line { margin-bottom: 18px; }
+  }
+  #startOverlay .eyebrow { font-size: 12px; letter-spacing: .55em; text-indent: .55em; color: #c9b98f; margin-bottom: 14px; }
+  h1.title { margin: 0; font-size: clamp(38px, 10.5vw, 64px); font-weight: 800; letter-spacing: .12em; text-indent: .12em;
+    color: #fff6e0; text-shadow: 0 0 40px rgba(255,190,90,.35), 0 3px 22px rgba(0,0,0,.85); line-height: 1.25; }
+  .instruction { margin: 20px 0 6px; font-size: 15px; line-height: 1.9; color: #e9dfc9; text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+  .stages-line { font-size: 12.5px; letter-spacing: .3em; color: #a79cc4; margin-bottom: 30px; line-height: 2; text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+  .stages-line .goal60 { white-space: nowrap; }
+  .stages-line b { color: #e5d5a8; font-weight: 700; }
+  .big-btn { appearance: none; border: 1px solid rgba(255,214,140,.65); cursor: pointer;
+    background: radial-gradient(120% 160% at 50% 0%, rgba(255,196,96,.32), rgba(120,70,18,.35));
+    color: #fff3d6; font-family: inherit; font-size: 19px; font-weight: 700; letter-spacing: .4em; text-indent: .4em;
+    padding: 17px 52px; border-radius: 999px; min-height: 56px;
+    box-shadow: 0 0 34px rgba(255,180,80,.28), inset 0 1px 0 rgba(255,240,200,.5);
+    transition: transform .15s, box-shadow .15s; }
+  .big-btn:hover { box-shadow: 0 0 48px rgba(255,190,90,.45), inset 0 1px 0 rgba(255,240,200,.6); }
+  .big-btn:active { transform: scale(.97); }
+  #bestLine { margin-top: 18px; font-size: 13px; letter-spacing: .2em; color: #b7abd2; min-height: 18px; }
+
+  #resultOverlay { background: rgba(3,5,16,.45); backdrop-filter: blur(3px); overflow-y: auto; justify-content: flex-start; padding-top: calc(26px + env(safe-area-inset-top,0px)); }
+  .panel { width: min(430px, 100%); margin: auto 0; background: rgba(9,12,30,.78); border: 1px solid rgba(243,234,216,.16);
+    border-radius: 22px; padding: 26px 24px 22px; box-shadow: 0 24px 70px rgba(0,0,0,.6); backdrop-filter: blur(10px); }
+  .panel .r-eyebrow { font-size: 11.5px; letter-spacing: .5em; text-indent: .5em; color: #c9b98f; }
+  .panel .r-time { margin-top: 8px; font-size: 64px; line-height: 1.05; font-weight: 800; color: #fff6df;
+    font-variant-numeric: tabular-nums; text-shadow: 0 0 30px rgba(255,190,90,.4); }
+  .panel .r-time small { font-size: 22px; font-weight: 700; color: #d8c9a3; }
+  .panel .r-meta { margin-top: 8px; font-size: 14px; color: #cfc4e4; letter-spacing: .14em; line-height: 1.9; }
+  .panel .r-meta b { color: #f0dfae; }
+  .panel .r-title { margin-top: 14px; font-size: 27px; font-weight: 800; letter-spacing: .22em; text-indent: .22em; color: #ffe9b8; }
+  .panel .r-best { margin-top: 6px; font-size: 12.5px; letter-spacing: .18em; color: #9d94b8; min-height: 16px; }
+  #resultImg { display: block; width: 168px; height: auto; margin: 18px auto 4px; border-radius: 12px;
+    border: 1px solid rgba(243,234,216,.2); box-shadow: 0 12px 34px rgba(0,0,0,.55); }
+  .btn-row { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-row .big-btn { flex: 1.25; padding: 15px 10px; font-size: 16.5px; }
+  .sub-btn { appearance: none; flex: 1; min-height: 52px; border-radius: 999px; cursor: pointer; font-family: inherit;
+    border: 1px solid rgba(243,234,216,.3); background: rgba(255,255,255,.05); color: #f3ead8;
+    font-size: 14.5px; font-weight: 700; letter-spacing: .12em; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 12px 10px;
+    transition: background .15s, transform .15s; }
+  .sub-btn:hover { background: rgba(255,255,255,.11); }
+  .sub-btn:active { transform: scale(.97); }
+  .sub-btn svg { width: 16px; height: 16px; flex: none; }
+  .btn-row.small { margin-top: 10px; }
+  .btn-row.small .sub-btn { min-height: 46px; font-size: 13.5px; }
+  .ad-slot { margin-top: 20px; border: 1px dashed rgba(243,234,216,.25); border-radius: 12px;
+    min-height: 110px; display: grid; place-items: center; color: #8d84ab; font-size: 12px; letter-spacing: .35em;
+    background: rgba(255,255,255,.02); }
+  .challenge { display: inline-block; margin-top: 16px; padding: 8px 20px; border-radius: 999px;
+    border: 1px solid rgba(255,214,140,.55); background: rgba(20,16,40,.55);
+    font-size: 15px; font-weight: 700; letter-spacing: .22em; text-indent: .22em; color: #ffe9b8;
+    text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+  .challenge b { color: #fff6df; font-size: 17px; }
+  .other-game-btn { margin-top: 14px; appearance: none; cursor: pointer; font-family: inherit;
+    border: 1px solid rgba(190,200,255,.4); background: rgba(16,20,48,.55); color: #dfe4ff;
+    font-size: 14px; font-weight: 700; letter-spacing: .18em; padding: 12px 26px; border-radius: 999px;
+    backdrop-filter: blur(6px); transition: background .15s, transform .15s; }
+  .other-game-btn:hover { background: rgba(40,48,96,.6); }
+  .other-game-btn:active { transform: scale(.97); }
+  .panel .r-type { margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    background: rgba(255,214,140,.08); border: 1px solid rgba(255,214,140,.22); }
+  .panel .r-type .t-label { font-size: 11px; letter-spacing: .4em; text-indent: .4em; color: #c9b98f; }
+  .panel .r-type .t-name { margin-top: 5px; font-size: 23px; font-weight: 800; letter-spacing: .14em; color: #fff3d6; }
+  .panel .r-type .t-comment { margin-top: 7px; font-size: 13.5px; line-height: 1.75; color: #e9dfc9; }
+  .panel .r-next { margin-top: 12px; font-size: 13px; letter-spacing: .14em; color: #b7abd2; line-height: 1.8; }
+  .panel .r-next b { color: #f0dfae; }
+
+  /* ---------- second game: ぴったり10秒 ---------- */
+  #timerOverlay { background: rgba(3,5,16,.5); backdrop-filter: blur(3px); overflow-y: auto;
+    justify-content: flex-start; padding-top: calc(26px + env(safe-area-inset-top,0px)); z-index: 12; }
+  .timer-panel { width: min(430px, 100%); margin: auto 0; background: rgba(9,12,30,.82);
+    border: 1px solid rgba(190,200,255,.2); border-radius: 22px; padding: 28px 24px 22px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.6); backdrop-filter: blur(10px); }
+  .timer-panel .t-eyebrow { font-size: 11.5px; letter-spacing: .5em; text-indent: .5em; color: #a9b4e0; }
+  .timer-panel h2 { margin: 10px 0 0; font-size: 34px; font-weight: 800; letter-spacing: .1em; color: #f2f4ff; line-height: 1.35; }
+  .timer-panel .t-desc { margin: 14px 0 0; font-size: 14.5px; line-height: 1.9; color: #d8dcf2; }
+  .timer-display { margin: 22px auto 6px; font-size: 72px; line-height: 1.1; font-weight: 800;
+    font-variant-numeric: tabular-nums; color: #fff6df; text-shadow: 0 0 30px rgba(190,200,255,.45); min-height: 80px; }
+  .timer-display small { font-size: 24px; color: #a9b4e0; }
+  .timer-display.hidden-num { color: #8d94c4; letter-spacing: .2em; }
+  .timer-note { min-height: 24px; font-size: 13px; letter-spacing: .2em; color: #a9b4e0; }
+  .timer-result { margin-top: 6px; }
+  .timer-result .diff { font-size: 30px; font-weight: 800; letter-spacing: .08em; color: #ffe9b8; }
+  .timer-result .type-name { margin-top: 10px; font-size: 22px; font-weight: 800; letter-spacing: .14em; color: #f2f4ff; }
+  .timer-result .type-comment { margin-top: 7px; font-size: 13.5px; line-height: 1.75; color: #d8dcf2; }
+  .timer-panel .big-btn { margin-top: 20px; width: 100%; }
+  .timer-panel .btn-row { margin-top: 12px; }
+  @media (prefers-reduced-motion: reduce) {
+    #stageFlash.show { animation-duration: .01s; }
+    .overlay, #hud, #hint, #windNote { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="線香花火のゲーム画面"></canvas>
+<div class="vignette"></div>
+<div id="progress"></div>
+
+<div id="hud" aria-hidden="true">
+  <div class="stage serif">段階<b id="hudStage">蕾</b></div>
+  <div class="time">
+    <span class="num" id="hudTime">0.0</span><span class="unit">秒</span>
+    <div class="goal">60秒で完走</div>
+  </div>
+</div>
+
+<div id="windNote" class="serif">そよ風が来る</div>
+<div id="stageFlash"><div class="kana serif">— 段階 —</div><div class="name serif" id="stageFlashName">牡丹</div></div>
+<div id="hint">ドラッグで手元を動かして支えて</div>
+
+<button id="muteBtn" type="button" aria-label="音のオン・オフ">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M11 5 6.5 9H3v6h3.5L11 19z" fill="currentColor" stroke="none"></path>
+    <path class="waves" d="M14.5 9.2a4 4 0 0 1 0 5.6M17 6.8a7.4 7.4 0 0 1 0 10.4"></path>
+    <path class="off-line" d="M15 9.5l5 5M20 9.5l-5 5"></path>
+  </svg>
+</button>
+
+<section id="startOverlay" class="overlay">
+  <div class="eyebrow serif">夏 の 夜 の 一 分 間</div>
+  <h1 class="title serif">線香花火、<br>落とすな</h1>
+  <p class="instruction">ドラッグ（PCは ← → キー）で手元を動かし、火の玉を支えて。</p>
+  <div class="stages-line serif"><b>蕾</b> → <b>牡丹</b> → <b>松葉</b> → <b>散り菊</b><br><span class="goal60">60秒で完走</span></div>
+  <button id="startBtn" class="big-btn serif" type="button">火をつける</button>
+  <div><span class="challenge serif"><b>17秒</b>持てたら天才</span></div>
+  <button id="openTimerBtn" class="other-game-btn" type="button">別ゲーム：ぴったり10秒、止めろ</button>
+  <div id="bestLine"></div>
+</section>
+
+<section id="resultOverlay" class="overlay hidden" aria-live="polite">
+  <div class="panel">
+    <div class="r-eyebrow serif" id="rEyebrow">火 の 玉 は 落 ち た</div>
+    <div class="r-time serif"><span id="rTime">0.0</span><small> 秒</small></div>
+    <div class="r-meta">到達段階「<b id="rStage">蕾</b>」</div>
+    <div class="r-title serif" id="rTitle">儚い</div>
+    <div class="r-type">
+      <div class="t-label">あ な た は</div>
+      <div class="t-name serif" id="rTypeName">儚さの化身タイプ</div>
+      <div class="t-comment" id="rTypeComment"></div>
+    </div>
+    <div class="r-next" id="rNext"></div>
+    <div class="r-best" id="rBest"></div>
+    <img id="resultImg" alt="結果画像">
+    <div class="btn-row">
+      <button id="retryBtn" class="big-btn serif" type="button">もう一度</button>
+      <a id="shareBtn" class="sub-btn" href="#" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23.2 22h-6.3l-4.9-6.4L6.4 22H3.2l7.3-8.3L2.8 2h6.4l4.4 5.9L18.9 2zm-1.1 18h1.7L7.1 3.9H5.3L17.8 20z"/></svg>
+        で共有
+      </a>
+    </div>
+    <div class="btn-row small">
+      <button id="copyBtn" class="sub-btn" type="button">結果をコピー</button>
+      <a id="dlBtn" class="sub-btn" href="#" download="senkou-hanabi-result.png">結果画像を保存</a>
+    </div>
+    <div class="btn-row small">
+      <button id="openTimerBtn2" class="sub-btn" type="button">別ゲーム：ぴったり10秒、止めろ</button>
+    </div>
+    <div class="ad-slot" aria-hidden="true">広 告 ス ペ ー ス</div>
+  </div>
+</section>
+
+<section id="timerOverlay" class="overlay hidden" aria-live="polite">
+  <div class="timer-panel">
+    <div class="t-eyebrow serif">別 ゲ ー ム</div>
+    <h2 class="serif">ぴったり10秒、<br>止めろ</h2>
+    <p class="t-desc">タイマーは3秒で消えます。体内時計だけで、ちょうど10.00秒で止めてください。</p>
+    <div class="timer-display serif" id="timerDisplay">0.00<small> 秒</small></div>
+    <div class="timer-note" id="timerNote">誤差0.05秒以内なら天才</div>
+    <div class="timer-result" id="timerResult" hidden>
+      <div class="diff serif" id="timerDiff"></div>
+      <div class="type-name serif" id="timerType"></div>
+      <div class="type-comment" id="timerComment"></div>
+    </div>
+    <button id="timerMainBtn" class="big-btn serif" type="button">スタート</button>
+    <div class="btn-row small" id="timerShareRow" hidden>
+      <a id="timerShareBtn" class="sub-btn" href="#" target="_blank" rel="noopener">Xで共有</a>
+      <button id="timerCopyBtn" class="sub-btn" type="button">結果をコピー</button>
+    </div>
+    <div class="btn-row small">
+      <button id="closeTimerBtn" class="sub-btn" type="button">線香花火に戻る</button>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  var canvas = document.getElementById("scene");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var hud = $("hud"), hudTime = $("hudTime"), hudStage = $("hudStage"), progress = $("progress");
+  var startOverlay = $("startOverlay"), resultOverlay = $("resultOverlay");
+  var windNote = $("windNote"), stageFlash = $("stageFlash"), stageFlashName = $("stageFlashName");
+  var hint = $("hint");
+
+  /* ---------------- stages ---------------- */
+  var STAGES = [
+    { name: "蕾",     kana: "つぼみ",   until: 8,  emit: 30,  speed: 55,  life: .55, grav: 130, unstable: 1.7, ballR: 6.5, branch: 0,   windMul: .7 },
+    { name: "牡丹",   kana: "ぼたん",   until: 25, emit: 105, speed: 165, life: .8,  grav: 210, unstable: 2.9, ballR: 8.5, branch: .12, windMul: 1 },
+    { name: "松葉",   kana: "まつば",   until: 45, emit: 150, speed: 300, life: .95, grav: 260, unstable: 3.7, ballR: 8,   branch: .3,  windMul: 1.15 },
+    { name: "散り菊", kana: "ちりぎく", until: 60, emit: 62,  speed: 130, life: 1.25, grav: 420, unstable: 4.5, ballR: 6,   branch: .06, windMul: 1.3 }
+  ];
+  function stageAt(t) {
+    for (var i = 0; i < STAGES.length; i++) if (t < STAGES[i].until) return i;
+    return STAGES.length - 1;
+  }
+  function titleFor(sec, cleared) {
+    if (cleared) return "線香花火の職人";
+    if (sec < 6)  return "儚い";
+    if (sec < 12) return "夕涼み";
+    if (sec < 20) return "永遠の17秒";
+    if (sec < 35) return "夏の終わり";
+    if (sec < 50) return "松葉の守り人";
+    return "散り菊の職人";
+  }
+  var TITLE_STEPS = [
+    { sec: 6, title: "夕涼み" }, { sec: 12, title: "永遠の17秒" },
+    { sec: 20, title: "夏の終わり" }, { sec: 35, title: "松葉の守り人" },
+    { sec: 50, title: "散り菊の職人" }, { sec: 60, title: "線香花火の職人" }
+  ];
+  function typeFor(sec, cleared) {
+    if (cleared) return { name: "線香花火と友達", comment: "最後まで燃えきった。もう線香花火と友達と言っていい。" };
+    if (sec < 3)  return { name: "儚さの化身", comment: "一瞬に全てを懸けるタイプ。儚さでは誰にも負けない。" };
+    if (sec < 8)  return { name: "夕涼みの達人", comment: "短い夏を味わうのが上手い。夕涼みの空気が似合う人。" };
+    if (sec < 15) return { name: "夏の終わりを見届ける人", comment: "静かに見守るのが得意。夏の終わりが似合うタイプ。" };
+    if (sec < 22) return { name: "永遠の17秒", comment: "17秒の壁を知る人。あの頃の夏が、まだ終わらない。" };
+    if (sec < 40) return { name: "職人の手", comment: "手が震えない。周りから「プロ？」と聞かれるタイプ。" };
+    return { name: "散り菊の守護者", comment: "最後の儚さまで付き合える、根気と優しさの人。" };
+  }
+
+  /* ---------------- scenery (precomputed) ---------------- */
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  var stars = [], grass = [], houses = [], fireflies = [];
+  (function buildScenery() {
+    var i;
+    for (i = 0; i < 220; i++) stars.push({ x: Math.random(), y: Math.pow(Math.random(), 1.5) * .72, r: rnd(.5, 1.6), p: rnd(0, 6.28), s: rnd(.4, 1.6) });
+    for (i = 0; i < 130; i++) grass.push({ x: Math.random(), h: rnd(26, 78), lean: rnd(-9, 9), p: rnd(0, 6.28), w: rnd(1.1, 2.4) });
+    var hx = [.02, .13, .78, .89];
+    for (i = 0; i < hx.length; i++) {
+      var wins = [], n = 2 + (Math.random() * 3 | 0);
+      for (var j = 0; j < n; j++) wins.push({ x: rnd(.15, .8), y: rnd(.35, .75), p: rnd(0, 6.28) });
+      houses.push({ x: hx[i], w: rnd(.09, .13), h: rnd(.05, .085), wins: wins });
+    }
+    for (i = 0; i < 9; i++) fireflies.push({ x: Math.random(), y: rnd(.55, .85), p: rnd(0, 6.28), s: rnd(.25, .6) });
+  })();
+
+  /* ---------------- state ---------------- */
+  var state = "ready";           // ready | playing | falling | complete | done
+  var tPlay = 0, stageIdx = 0, best = 0, cleared = false;
+  var tipX = 0, tipVX = 0, prevTipVX = 0, targetX = 0, dragging = false;
+  var ballX = 0, ballVX = 0, ballY = 0, ballVY = 0, ballAlive = 1; // ballAlive 1→0 fade
+  var noiseForce = 0, emitAcc = 0, flicker = 1;
+  var keys = {};
+  var sparks = [], windLines = [], steam = [];
+  var fallTimer = 0, completeTimer = 0, hintTimer = 0;
+  var wind = { phase: "calm", timer: 6, dir: 1, strength: 0, force: 0, visual: 0 };
+  var now = 0;
+
+  function tipY() { return H * 0.60; }
+  function groundY() { return H * 0.93; }
+  function limit() { return Math.min(118, W * 0.30); }
+
+  function resize() {
+    var oldW = W || window.innerWidth;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    var ratio = W / oldW;
+    tipX *= ratio; targetX *= ratio; ballX *= ratio;
+    if (!tipX) { tipX = targetX = ballX = W / 2; }
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* ---------------- audio ---------------- */
+  var AC = null, master = null, crackleGain = null, windGain = null, ambientGain = null, muted = false, nextChirp = 0;
+  function initAudio() {
+    if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+    var ACtor = window.AudioContext || window.webkitAudioContext;
+    if (!ACtor) return;
+    AC = new ACtor();
+    master = AC.createGain(); master.gain.value = muted ? 0 : 1; master.connect(AC.destination);
+    ambientGain = AC.createGain(); ambientGain.gain.value = 1; ambientGain.connect(master);
+
+    function noiseBuffer() {
+      var buf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return buf;
+    }
+    var buf = noiseBuffer();
+    // spark crackle: band-passed noise, gain spiked randomly each frame
+    var crackleSrc = AC.createBufferSource(); crackleSrc.buffer = buf; crackleSrc.loop = true;
+    var bp = AC.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 5200; bp.Q.value = .6;
+    crackleGain = AC.createGain(); crackleGain.gain.value = 0;
+    crackleSrc.connect(bp); bp.connect(crackleGain); crackleGain.connect(master); crackleSrc.start();
+    // wind: low-passed noise
+    var windSrc = AC.createBufferSource(); windSrc.buffer = buf; windSrc.loop = true; windSrc.playbackRate.value = .4;
+    var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 380;
+    windGain = AC.createGain(); windGain.gain.value = 0;
+    windSrc.connect(lp); lp.connect(windGain); windGain.connect(ambientGain); windSrc.start();
+  }
+  function chirp() {
+    if (!AC || muted) return;
+    var t0 = AC.currentTime, osc = AC.createOscillator(), g = AC.createGain();
+    osc.type = "sine"; osc.frequency.value = rnd(4000, 4600);
+    g.gain.setValueAtTime(0, t0);
+    var pulses = 3 + (Math.random() * 3 | 0);
+    for (var i = 0; i < pulses; i++) {
+      var s = t0 + i * 0.09;
+      g.gain.linearRampToValueAtTime(0.012, s + 0.02);
+      g.gain.linearRampToValueAtTime(0, s + 0.07);
+    }
+    osc.connect(g); g.connect(ambientGain);
+    osc.start(t0); osc.stop(t0 + pulses * 0.09 + 0.1);
+  }
+  function sizzle() {
+    if (!AC) return;
+    var src = AC.createBufferSource();
+    var buf = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    src.buffer = buf;
+    var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
+    var g = AC.createGain(); g.gain.value = .12;
+    src.connect(lp); lp.connect(g); g.connect(master); src.start();
+  }
+  $("muteBtn").addEventListener("click", function () {
+    muted = !muted;
+    this.classList.toggle("muted", muted);
+    if (master) master.gain.setTargetAtTime(muted ? 0 : 1, AC.currentTime, .05);
+  });
+
+  /* ---------------- input ---------------- */
+  canvas.addEventListener("pointerdown", function (e) {
+    dragging = true; targetX = e.clientX;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", function (e) { if (dragging) targetX = e.clientX; });
+  function endDrag() { dragging = false; }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  window.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") e.preventDefault();
+    keys[e.key] = true;
+    if ((e.key === " " || e.key === "Enter") && state !== "playing" && state !== "falling" &&
+        $("timerOverlay").classList.contains("hidden")) {
+      if (!startOverlay.classList.contains("hidden")) startGame();
+      else if (!resultOverlay.classList.contains("hidden")) startGame();
+    }
+  });
+  window.addEventListener("keyup", function (e) { keys[e.key] = false; });
+
+  /* ---------------- game flow ---------------- */
+  function startGame() {
+    initAudio();
+    state = "playing"; tPlay = 0; stageIdx = 0; cleared = false;
+    tipX = targetX = W / 2; tipVX = 0; prevTipVX = 0;
+    ballX = W / 2 + rnd(-9, 9); ballVX = rnd(-14, 14); ballVY = 0; ballAlive = 1;
+    sparks.length = 0; windLines.length = 0; steam.length = 0;
+    wind.phase = "calm"; wind.timer = rnd(6, 9); wind.force = 0; wind.visual = 0;
+    hintTimer = 4.5;
+    startOverlay.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    hud.classList.add("on"); hint.classList.add("on");
+    hudStage.textContent = STAGES[0].name;
+    flashStage(0);
+    if (ambientGain) ambientGain.gain.setTargetAtTime(1, AC.currentTime, .4);
+  }
+  function flashStage(i) {
+    stageFlashName.textContent = STAGES[i].name;
+    stageFlash.classList.remove("show");
+    void stageFlash.offsetWidth;
+    stageFlash.classList.add("show");
+  }
+  function dropBall() {
+    state = "falling"; fallTimer = 0; ballVY = 10;
+    hint.classList.remove("on"); windNote.classList.remove("on");
+    if (ambientGain) ambientGain.gain.setTargetAtTime(.12, AC.currentTime, .3); // hush
+  }
+  function finish() {
+    state = "done";
+    hud.classList.remove("on");
+    var sec = Math.min(60, tPlay);
+    var title = titleFor(sec, cleared);
+    var type = typeFor(sec, cleared);
+    var isBest = sec > best;
+    if (isBest) best = sec;
+    $("rEyebrow").textContent = cleared ? "最 後 ま で 燃 え き っ た" : "火 の 玉 は 落 ち た";
+    $("rTime").textContent = sec.toFixed(1);
+    $("rStage").textContent = STAGES[stageIdx].name;
+    $("rTitle").textContent = "『" + title + "』";
+    $("rTypeName").textContent = type.name + "タイプ";
+    $("rTypeComment").textContent = type.comment;
+    var nextStep = null;
+    for (var i = 0; i < TITLE_STEPS.length; i++) {
+      if (sec < TITLE_STEPS[i].sec) { nextStep = TITLE_STEPS[i]; break; }
+    }
+    $("rNext").innerHTML = cleared || !nextStep
+      ? "これ以上の称号はない。完走おめでとう。"
+      : "あと <b>" + (nextStep.sec - sec).toFixed(1) + "秒</b> で次の称号『" + nextStep.title + "』";
+    $("rBest").textContent = isBest && sec > 1
+      ? "自己ベスト更新！ ベスト " + best.toFixed(1) + " 秒"
+      : (best > 0 ? "自己ベスト " + best.toFixed(1) + " 秒" : "");
+    $("bestLine").textContent = best > 0 ? "自己ベスト " + best.toFixed(1) + " 秒" : "";
+    var text = "線香花火を" + sec.toFixed(1) + "秒持たせた。到達段階「" + STAGES[stageIdx].name +
+      "」、称号は『" + title + "』。私は「" + type.name + "」タイプでした。" +
+      (sec >= 17 ? "17秒の壁、突破。" : "17秒持てたら天才らしい。") + " #線香花火落とすな";
+    $("shareBtn").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+    $("copyBtn").textContent = "結果をコピー";
+    $("copyBtn").onclick = function () { copyText(text, this); };
+    var img = makeResultImage(sec, title, type);
+    $("resultImg").src = img;
+    $("dlBtn").href = img;
+    resultOverlay.classList.remove("hidden");
+    resultOverlay.scrollTop = 0;
+  }
+  function copyText(text, btn) {
+    function done() { btn.textContent = "コピーしました"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+    } else fallback();
+    function fallback() {
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "コピーできませんでした"; }
+      document.body.removeChild(ta);
+    }
+  }
+  $("startBtn").addEventListener("click", startGame);
+  $("retryBtn").addEventListener("click", startGame);
+
+  /* ---------------- result image ---------------- */
+  function makeResultImage(sec, title, type) {
+    var c = document.createElement("canvas"); c.width = 900; c.height = 1200;
+    var g = c.getContext("2d");
+    var sky = g.createLinearGradient(0, 0, 0, 1200);
+    sky.addColorStop(0, "#0a1030"); sky.addColorStop(.55, "#131a3f"); sky.addColorStop(1, "#1d1836");
+    g.fillStyle = sky; g.fillRect(0, 0, 900, 1200);
+    var i;
+    for (i = 0; i < 240; i++) {
+      g.globalAlpha = rnd(.25, .95); g.fillStyle = "#e8ecff";
+      g.beginPath(); g.arc(rnd(0, 900), rnd(0, 800), rnd(.7, 2.1), 0, 6.29); g.fill();
+    }
+    g.globalAlpha = 1;
+    // sparkler
+    var bx = 450, by = 470;
+    g.strokeStyle = "#8a6b42"; g.lineWidth = 5; g.lineCap = "round";
+    g.beginPath(); g.moveTo(640, 1200); g.quadraticCurveTo(540, 800, bx, by); g.stroke();
+    // sparks
+    g.globalCompositeOperation = "lighter";
+    for (i = 0; i < 340; i++) {
+      var a = rnd(0, 6.29), d = Math.pow(Math.random(), 1.6) * 300;
+      var x = bx + Math.cos(a) * d, y = by + Math.sin(a) * d + d * d * .00045;
+      var len = rnd(6, 30), hue = rnd(32, 52);
+      g.strokeStyle = "hsla(" + hue + ",100%," + rnd(62, 88) + "%," + rnd(.25, .95) + ")";
+      g.lineWidth = rnd(1, 2.6);
+      g.beginPath(); g.moveTo(x, y);
+      g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len + len * .35); g.stroke();
+    }
+    var glow = g.createRadialGradient(bx, by, 0, bx, by, 190);
+    glow.addColorStop(0, "rgba(255,240,205,.95)"); glow.addColorStop(.18, "rgba(255,196,96,.55)");
+    glow.addColorStop(1, "rgba(255,160,60,0)");
+    g.fillStyle = glow; g.beginPath(); g.arc(bx, by, 190, 0, 6.29); g.fill();
+    g.fillStyle = "#fff8e6"; g.beginPath(); g.arc(bx, by, 15, 0, 6.29); g.fill();
+    g.globalCompositeOperation = "source-over";
+    // text
+    g.textAlign = "center"; g.fillStyle = "#c9b98f";
+    g.font = "500 30px 'Shippori Mincho', serif";
+    g.fillText("線 香 花 火 、 落 と す な", 450, 120);
+    g.fillStyle = "#fff6df";
+    g.font = "800 138px 'Shippori Mincho', serif";
+    g.fillText(sec.toFixed(1) + "秒", 450, 920);
+    g.font = "500 34px 'Shippori Mincho', serif"; g.fillStyle = "#cfc4e4";
+    g.fillText("到達段階「" + STAGES[stageIdx].name + "」　称号『" + title + "』", 450, 982);
+    g.font = "800 48px 'Shippori Mincho', serif"; g.fillStyle = "#ffe9b8";
+    g.fillText("「" + type.name + "」タイプ", 450, 1052);
+    g.font = "500 29px 'Shippori Mincho', serif"; g.fillStyle = "#e9dfc9";
+    g.fillText(type.comment, 450, 1108);
+    g.font = "700 27px 'Shippori Mincho', serif"; g.fillStyle = "#c9b98f";
+    g.fillText("17秒持てたら天才", 450, 1158);
+    return c.toDataURL("image/png");
+  }
+
+  /* ---------------- simulation ---------------- */
+  function updateWind(dt) {
+    var st = STAGES[stageIdx];
+    wind.timer -= dt;
+    if (wind.phase === "calm" && wind.timer <= 0 && tPlay > 4) {
+      wind.phase = "warn"; wind.timer = 1.35;
+      wind.dir = Math.random() < .5 ? -1 : 1;
+      wind.strength = rnd(150, 240) * st.windMul;
+      windNote.textContent = wind.dir < 0 ? "← そよ風が来る" : "そよ風が来る →";
+      windNote.classList.add("on");
+    } else if (wind.phase === "warn" && wind.timer <= 0) {
+      wind.phase = "blow"; wind.timer = rnd(2.2, 3.2);
+      windNote.classList.remove("on");
+    } else if (wind.phase === "blow" && wind.timer <= 0) {
+      wind.phase = "calm"; wind.timer = rnd(6.5, 11);
+    }
+    var targetForce = wind.phase === "blow" ? wind.dir * wind.strength * (0.75 + 0.25 * Math.sin(now * 5.2)) : 0;
+    wind.force += (targetForce - wind.force) * Math.min(1, dt * 2.4);
+    var targetVisual = wind.phase === "blow" ? wind.dir : (wind.phase === "warn" ? wind.dir * .45 : 0);
+    wind.visual += (targetVisual - wind.visual) * Math.min(1, dt * 2.2);
+    // wind streaks
+    if (wind.phase !== "calm" && Math.random() < .55) {
+      windLines.push({
+        x: wind.dir > 0 ? -60 : W + 60, y: rnd(H * .18, H * .8),
+        v: wind.dir * rnd(260, 460), life: 0, max: rnd(1.4, 2.2), len: rnd(46, 110)
+      });
+    }
+  }
+
+  function emitSparks(dt, bx, by) {
+    var st = STAGES[stageIdx];
+    var rate = st.emit * (state === "complete" ? Math.max(0, 1 - completeTimer / 1.4) : 1);
+    emitAcc += rate * dt;
+    while (emitAcc >= 1) {
+      emitAcc -= 1;
+      var a = rnd(0, Math.PI * 2);
+      // 松葉: sparks prefer horizontal pine-needle directions
+      if (stageIdx === 2 && Math.random() < .55) a = (Math.random() < .5 ? 0 : Math.PI) + rnd(-.5, .5);
+      var sp = st.speed * rnd(.35, 1.15);
+      sparks.push({
+        x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 14,
+        life: 0, max: st.life * rnd(.5, 1.15), size: rnd(.8, 2), hue: rnd(30, 52),
+        grav: st.grav, branch: st.branch
+      });
+    }
+    if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+  }
+
+  function updateSparks(dt) {
+    for (var i = sparks.length - 1; i >= 0; i--) {
+      var p = sparks[i];
+      p.life += dt;
+      if (p.life >= p.max) {
+        if (p.branch && Math.random() < p.branch && state === "playing") {
+          for (var j = 0; j < 2; j++) {
+            var a = Math.atan2(p.vy, p.vx) + rnd(-.9, .9), sp = rnd(40, 110);
+            sparks.push({ x: p.x, y: p.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+              life: 0, max: rnd(.25, .5), size: .9, hue: rnd(34, 50), grav: p.grav, branch: 0 });
+          }
+        }
+        sparks.splice(i, 1); continue;
+      }
+      p.vy += p.grav * dt;
+      p.vx *= (1 - .55 * dt); p.vy *= (1 - .18 * dt);
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    for (var k = windLines.length - 1; k >= 0; k--) {
+      var wl = windLines[k]; wl.life += dt; wl.x += wl.v * dt;
+      wl.y += Math.sin(now * 3 + wl.x * .01) * 14 * dt;
+      if (wl.life > wl.max) windLines.splice(k, 1);
+    }
+    for (var m = steam.length - 1; m >= 0; m--) {
+      var s = steam[m]; s.life += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy -= 26 * dt;
+      if (s.life > s.max) steam.splice(m, 1);
+    }
+  }
+
+  function update(dt, realDt) {
+    flicker = .86 + Math.random() * .28;
+    // idle ember before start / after done
+    if (state === "ready" || state === "done") {
+      var idleX = state === "ready" ? W * 0.20 : tipX;
+      tipX += (idleX - tipX) * Math.min(1, dt * 2);
+      ballX = tipX + Math.sin(now * .8) * 3;
+      ballY = state === "ready" ? H * 0.30 : tipY();
+      if (state === "ready" && Math.random() < .3) emitSparks(dt * .25, ballX, ballY);
+      updateSparks(dt);
+      wind.visual *= (1 - dt);
+      return;
+    }
+
+    if (state === "playing") {
+      tPlay += dt;
+      var si = stageAt(tPlay);
+      if (si !== stageIdx) { stageIdx = si; hudStage.textContent = STAGES[si].name; flashStage(si); }
+      if (tPlay >= 60) {
+        cleared = true; state = "complete"; completeTimer = 0;
+        hint.classList.remove("on"); windNote.classList.remove("on");
+        hudTime.textContent = "60.0"; progress.style.width = "100%";
+        return;
+      }
+      hudTime.textContent = tPlay.toFixed(1);
+      progress.style.width = (tPlay / 60 * 100) + "%";
+      if (hintTimer > 0) { hintTimer -= dt; if (hintTimer <= 0) hint.classList.remove("on"); }
+
+      updateWind(dt);
+
+      // hand / tip movement: drag target or keys, with lag
+      var keyDir = (keys["ArrowRight"] || keys["d"] || keys["D"] ? 1 : 0) -
+                   (keys["ArrowLeft"] || keys["a"] || keys["A"] ? 1 : 0);
+      if (keyDir !== 0) { targetX += keyDir * 560 * dt; dragging = false; }
+      targetX = Math.max(28, Math.min(W - 28, targetX));
+      var tipAccelIn = (targetX - tipX) * 95 - tipVX * 15;
+      tipVX += tipAccelIn * dt;
+      tipVX = Math.max(-900, Math.min(900, tipVX));
+      tipX += tipVX * dt;
+      tipX = Math.max(20, Math.min(W - 20, tipX));
+      var tipAccel = dt > 0 ? (tipVX - prevTipVX) / dt : 0;
+      prevTipVX = tipVX;
+
+      // fireball: inverted-pendulum instability + hand lag + wind + tremor
+      noiseForce += rnd(-1, 1) * 260 * dt;
+      noiseForce *= (1 - 1.6 * dt);
+      var offset = ballX - tipX;
+      var st = STAGES[stageIdx];
+      var a = offset * st.unstable - ballVX * .5 + wind.force + noiseForce -
+              Math.max(-700, Math.min(700, tipAccel)) * .16;
+      ballVX += a * dt;
+      ballX += ballVX * dt;
+      ballY = tipY() + Math.abs(ballX - tipX) * .16;
+
+      emitSparks(dt, ballX, ballY);
+      updateSparks(dt);
+      if (Math.abs(ballX - tipX) > limit()) dropBall();
+      return;
+    }
+
+    if (state === "falling") {
+      fallTimer += realDt;
+      var sdt = dt * .28; // slow motion
+      ballVY += 980 * sdt;
+      ballX += ballVX * sdt;
+      ballY += ballVY * sdt;
+      if (Math.random() < .7) {
+        sparks.push({ x: ballX, y: ballY, vx: rnd(-26, 26), vy: rnd(-40, 6),
+          life: 0, max: rnd(.3, .7), size: 1.1, hue: rnd(24, 42), grav: 120, branch: 0 });
+      }
+      if (ballY >= groundY() && ballAlive > 0) {
+        ballY = groundY(); ballAlive = 0;
+        sizzle();
+        for (var i = 0; i < 16; i++) steam.push({ x: ballX + rnd(-8, 8), y: ballY,
+          vx: rnd(-16, 16), vy: rnd(-46, -18), life: 0, max: rnd(.8, 1.6), r: rnd(3, 8) });
+        for (var j = 0; j < 22; j++) sparks.push({ x: ballX, y: ballY,
+          vx: rnd(-130, 130), vy: rnd(-170, -30), life: 0, max: rnd(.3, .8),
+          size: 1.2, hue: rnd(26, 46), grav: 520, branch: 0 });
+      }
+      updateSparks(sdt);
+      if (fallTimer > 2.1) finish();
+      return;
+    }
+
+    if (state === "complete") {
+      completeTimer += realDt;
+      ballX += (tipX - ballX) * Math.min(1, dt * 3);
+      ballY = tipY();
+      ballAlive = Math.max(0, 1 - completeTimer / 1.7);
+      emitSparks(dt, ballX, ballY);
+      updateSparks(dt);
+      if (completeTimer > 2.2) finish();
+    }
+  }
+
+  /* ---------------- audio per-frame ---------------- */
+  function updateAudio() {
+    if (!AC) return;
+    var t = AC.currentTime;
+    if (now > nextChirp) { chirp(); nextChirp = now + rnd(.5, 1.6); }
+    if (crackleGain) {
+      var level = 0;
+      if (state === "playing" || state === "complete") {
+        var st = STAGES[stageIdx];
+        level = .012 + st.emit * .00016 + (Math.random() < .3 ? rnd(0, .05) : 0);
+        var danger = Math.abs(ballX - tipX) / limit();
+        if (danger > .55) level += (danger - .55) * .06;
+      } else if (state === "ready") level = .006;
+      crackleGain.gain.setTargetAtTime(level, t, .03);
+    }
+    if (windGain) windGain.gain.setTargetAtTime(Math.abs(wind.force) / 240 * .09, t, .15);
+  }
+
+  /* ---------------- drawing ---------------- */
+  function draw() {
+    var i, x, y;
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#060a24"); sky.addColorStop(.5, "#101736");
+    sky.addColorStop(.82, "#1c1a3c"); sky.addColorStop(1, "#241c38");
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // milky way band
+    ctx.save();
+    ctx.translate(W * .32, H * .2); ctx.rotate(-.62);
+    var mw = ctx.createLinearGradient(0, -H * .16, 0, H * .16);
+    mw.addColorStop(0, "rgba(190,200,255,0)"); mw.addColorStop(.5, "rgba(190,200,255,.07)");
+    mw.addColorStop(1, "rgba(190,200,255,0)");
+    ctx.fillStyle = mw; ctx.fillRect(-W, -H * .16, W * 2, H * .32);
+    ctx.restore();
+
+    // stars
+    for (i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      ctx.globalAlpha = .35 + .6 * Math.abs(Math.sin(now * s.s + s.p));
+      ctx.fillStyle = "#e9edff";
+      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, 6.29); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // crescent moon
+    var mx = W * .84, my = H * .13, mr = Math.min(30, W * .07);
+    var mg = ctx.createRadialGradient(mx, my, 0, mx, my, mr * 3.4);
+    mg.addColorStop(0, "rgba(240,238,210,.28)"); mg.addColorStop(1, "rgba(240,238,210,0)");
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mr * 3.4, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#f2edd4"; ctx.beginPath(); ctx.arc(mx, my, mr, 0, 6.29); ctx.fill();
+    ctx.fillStyle = "#0a1030"; ctx.beginPath(); ctx.arc(mx + mr * .45, my - mr * .22, mr * .88, 0, 6.29); ctx.fill();
+
+    // distant hills
+    ctx.fillStyle = "#0d1230";
+    ctx.beginPath(); ctx.moveTo(0, H * .86);
+    ctx.quadraticCurveTo(W * .25, H * .78, W * .52, H * .85);
+    ctx.quadraticCurveTo(W * .78, H * .9, W, H * .83);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+
+    // houses with lit windows
+    for (i = 0; i < houses.length; i++) {
+      var hs = houses[i], hw = hs.w * W, hh = hs.h * H, hx = hs.x * W, hy = H * .905 - hh;
+      ctx.fillStyle = "#080d24";
+      ctx.fillRect(hx, hy, hw, hh);
+      ctx.beginPath();
+      ctx.moveTo(hx - hw * .08, hy); ctx.lineTo(hx + hw / 2, hy - hh * .42); ctx.lineTo(hx + hw * 1.08, hy);
+      ctx.fill();
+      for (var j = 0; j < hs.wins.length; j++) {
+        var wn = hs.wins[j];
+        ctx.globalAlpha = .55 + .35 * Math.sin(now * .7 + wn.p);
+        ctx.fillStyle = "#ffca7a";
+        ctx.fillRect(hx + wn.x * hw, hy + wn.y * hh, Math.max(3, hw * .09), Math.max(4, hh * .14));
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // ground
+    var gg = ctx.createLinearGradient(0, H * .9, 0, H);
+    gg.addColorStop(0, "#0a0f26"); gg.addColorStop(1, "#05071a");
+    ctx.fillStyle = gg; ctx.fillRect(0, H * .9, W, H * .1);
+
+    // fireflies
+    for (i = 0; i < fireflies.length; i++) {
+      var f = fireflies[i];
+      x = (f.x + Math.sin(now * f.s + f.p) * .03) * W;
+      y = (f.y + Math.cos(now * f.s * 1.3 + f.p) * .02) * H;
+      var fa = Math.max(0, Math.sin(now * .9 + f.p * 3));
+      if (fa > .05) {
+        var fg = ctx.createRadialGradient(x, y, 0, x, y, 12);
+        fg.addColorStop(0, "rgba(220,255,170," + (.5 * fa) + ")"); fg.addColorStop(1, "rgba(220,255,170,0)");
+        ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y, 12, 0, 6.29); ctx.fill();
+      }
+    }
+
+    // wind streaks
+    ctx.lineCap = "round";
+    for (i = 0; i < windLines.length; i++) {
+      var wl = windLines[i];
+      var wa = Math.sin(Math.PI * Math.min(1, wl.life / wl.max)) * .34;
+      ctx.strokeStyle = "rgba(205,218,248," + wa + ")";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(wl.x, wl.y);
+      ctx.quadraticCurveTo(wl.x - wl.v * .12, wl.y - 5, wl.x - Math.sign(wl.v) * wl.len, wl.y + 2);
+      ctx.stroke();
+    }
+
+    var ty = state === "ready" ? ballY : tipY();
+    var offset = ballX - tipX;
+    var danger = state === "playing" ? Math.min(1, Math.abs(offset) / limit()) : 0;
+
+    // limit markers (faint dots the ball must stay between)
+    if (state === "playing") {
+      ctx.fillStyle = "rgba(243,234,216," + (.14 + danger * .3) + ")";
+      [-1, 1].forEach(function (sgn) {
+        ctx.beginPath(); ctx.arc(tipX + sgn * limit(), ty + limit() * .16, 2.4, 0, 6.29); ctx.fill();
+      });
+    }
+
+    // warm light pool on ground under ball
+    if (ballAlive > 0) {
+      var pool = ctx.createRadialGradient(ballX, groundY(), 0, ballX, groundY(), W * .34);
+      pool.addColorStop(0, "rgba(255,176,84," + (.13 * ballAlive * flicker) + ")");
+      pool.addColorStop(1, "rgba(255,176,84,0)");
+      ctx.fillStyle = pool;
+      ctx.save(); ctx.translate(ballX, groundY()); ctx.scale(1, .22); ctx.translate(-ballX, -groundY());
+      ctx.beginPath(); ctx.arc(ballX, groundY(), W * .34, 0, 6.29); ctx.fill(); ctx.restore();
+    }
+
+    // stick (paper-wrapped, from lower right hand)
+    var baseX = tipX + W * .20 + 30, baseY = H + 26;
+    ctx.strokeStyle = "#6e5233"; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(baseX, baseY);
+    ctx.quadraticCurveTo(tipX + W * .09, ty + (H - ty) * .55, tipX, ty); ctx.stroke();
+    ctx.strokeStyle = "rgba(214,178,120,.75)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(baseX - 1.5, baseY);
+    ctx.quadraticCurveTo(tipX + W * .09 - 1.5, ty + (H - ty) * .55, tipX - 1, ty); ctx.stroke();
+    // charred tip
+    ctx.strokeStyle = "#2a1c10"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(tipX + 3, ty + 9); ctx.lineTo(tipX, ty); ctx.stroke();
+
+    // sparks (additive)
+    ctx.globalCompositeOperation = "lighter";
+    for (i = 0; i < sparks.length; i++) {
+      var p = sparks[i], lr = 1 - p.life / p.max;
+      ctx.strokeStyle = "hsla(" + p.hue + ",100%," + (58 + lr * 32) + "%," + (lr * .95) + ")";
+      ctx.lineWidth = p.size * (0.5 + lr * .8);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y);
+      ctx.lineTo(p.x - p.vx * .022, p.y - p.vy * .022); ctx.stroke();
+    }
+
+    // fireball
+    if (ballAlive > 0) {
+      var st = STAGES[stageIdx];
+      var r = st.ballR * flicker * (state === "ready" ? .62 : 1) * (0.4 + .6 * ballAlive);
+      var stretch = 1 + danger * .55;
+      ctx.save();
+      ctx.translate(ballX, ballY);
+      ctx.rotate(Math.atan2(ballY - ty, offset || .001) - Math.PI / 2 + Math.PI / 2);
+      ctx.scale(stretch, 1 / Math.sqrt(stretch));
+      var halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 9);
+      halo.addColorStop(0, "rgba(255,214,140," + (.34 * ballAlive) + ")");
+      halo.addColorStop(.4, "rgba(255,166,66," + (.13 * ballAlive) + ")");
+      halo.addColorStop(1, "rgba(255,140,50,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, r * 9, 0, 6.29); ctx.fill();
+      var core = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.1);
+      core.addColorStop(0, "rgba(255,252,240," + ballAlive + ")");
+      core.addColorStop(.35, "rgba(255,226,160," + (.95 * ballAlive) + ")");
+      core.addColorStop(.75, "rgba(255,160,60," + (.75 * ballAlive) + ")");
+      core.addColorStop(1, "rgba(230,90,30,0)");
+      ctx.fillStyle = core; ctx.beginPath(); ctx.arc(0, 0, r * 2.1, 0, 6.29); ctx.fill();
+      ctx.restore();
+    }
+    ctx.globalCompositeOperation = "source-over";
+
+    // steam after landing
+    for (i = 0; i < steam.length; i++) {
+      var sm = steam[i], sa = (1 - sm.life / sm.max) * .28;
+      ctx.fillStyle = "rgba(200,205,225," + sa + ")";
+      ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r + sm.life * 9, 0, 6.29); ctx.fill();
+    }
+
+    // grass (front layer, bends with wind)
+    ctx.lineCap = "round";
+    for (i = 0; i < grass.length; i++) {
+      var gr = grass[i], gx = gr.x * W, gy = H + 4;
+      var sway = Math.sin(now * 1.4 + gr.p) * 3 + wind.visual * gr.h * .42;
+      ctx.strokeStyle = i % 3 ? "rgba(16,26,34,.95)" : "rgba(24,38,40,.95)";
+      ctx.lineWidth = gr.w;
+      ctx.beginPath(); ctx.moveTo(gx, gy);
+      ctx.quadraticCurveTo(gx + gr.lean * .4 + sway * .4, gy - gr.h * .6, gx + gr.lean + sway, gy - gr.h);
+      ctx.stroke();
+    }
+  }
+
+  /* ---------------- second game: ぴったり10秒、止めろ ---------------- */
+  var timerOverlay = $("timerOverlay"), timerDisplay = $("timerDisplay"),
+      timerNote = $("timerNote"), timerMainBtn = $("timerMainBtn"),
+      timerResult = $("timerResult"), timerShareRow = $("timerShareRow");
+  var timerState = "idle", timerStart = 0, timerRaf = 0, timerBest = null;
+  function timerType(absDiff) {
+    if (absDiff <= .05) return { name: "体内時計の天才", comment: "誤差0.05秒以内。秒針と心臓が同期している。" };
+    if (absDiff <= .2)  return { name: "秒針と友達", comment: "ほぼぴったり。体内時計がかなり正確なタイプ。" };
+    if (absDiff <= .5)  return { name: "かなり正確な人", comment: "惜しい。あと一息で天才の領域。" };
+    if (absDiff <= 1)   return { name: "惜しい人", comment: "感覚は悪くない。もう一度やれば縮まるはず。" };
+    if (absDiff <= 2)   return { name: "マイペースな人", comment: "時間に縛られないタイプ。それも才能。" };
+    return { name: "時空を超えた人", comment: "10秒の概念が、少しだけ人と違うタイプ。" };
+  }
+  function resetTimerGame() {
+    timerState = "idle";
+    cancelAnimationFrame(timerRaf);
+    timerDisplay.innerHTML = "0.00<small> 秒</small>";
+    timerDisplay.classList.remove("hidden-num");
+    timerNote.textContent = timerBest !== null
+      ? "自己ベスト誤差 " + timerBest.toFixed(2) + "秒"
+      : "誤差0.05秒以内なら天才";
+    timerResult.hidden = true;
+    timerShareRow.hidden = true;
+    timerMainBtn.textContent = "スタート";
+  }
+  function openTimerGame() {
+    initAudio();
+    startOverlay.classList.add("hidden");
+    resultOverlay.classList.add("hidden");
+    timerOverlay.classList.remove("hidden");
+    timerOverlay.scrollTop = 0;
+    resetTimerGame();
+  }
+  function closeTimerGame() {
+    cancelAnimationFrame(timerRaf);
+    timerState = "idle";
+    timerOverlay.classList.add("hidden");
+    startOverlay.classList.remove("hidden");
+  }
+  function timerTick() {
+    if (timerState !== "running") return;
+    var elapsed = (performance.now() - timerStart) / 1000;
+    if (elapsed < 3) {
+      timerDisplay.innerHTML = elapsed.toFixed(2) + "<small> 秒</small>";
+      timerNote.textContent = "3秒で数字が消えます";
+    } else {
+      timerDisplay.textContent = "… ？";
+      timerDisplay.classList.add("hidden-num");
+      timerNote.textContent = "体内時計で数えて、10秒で止めて";
+    }
+    if (elapsed > 20) { stopTimerGame(); return; }
+    timerRaf = requestAnimationFrame(timerTick);
+  }
+  function stopTimerGame() {
+    timerState = "done";
+    cancelAnimationFrame(timerRaf);
+    var elapsed = (performance.now() - timerStart) / 1000;
+    var diff = elapsed - 10, absDiff = Math.abs(diff);
+    var type = timerType(absDiff);
+    if (timerBest === null || absDiff < timerBest) timerBest = absDiff;
+    timerDisplay.innerHTML = elapsed.toFixed(2) + "<small> 秒</small>";
+    timerDisplay.classList.remove("hidden-num");
+    timerNote.textContent = "自己ベスト誤差 " + timerBest.toFixed(2) + "秒";
+    $("timerDiff").textContent = "誤差 " + absDiff.toFixed(2) + "秒" +
+      (absDiff <= .005 ? "（ぴったり）" : diff < 0 ? "（早い）" : "（遅い）");
+    $("timerType").textContent = "「" + type.name + "」タイプ";
+    $("timerComment").textContent = type.comment;
+    timerResult.hidden = false;
+    timerShareRow.hidden = false;
+    timerMainBtn.textContent = "もう一度";
+    var text = "ぴったり10秒チャレンジ：" + elapsed.toFixed(2) + "秒で止めた（誤差" +
+      absDiff.toFixed(2) + "秒）。私は「" + type.name + "」タイプでした。 #ぴったり10秒止めろ";
+    $("timerShareBtn").href = "https://twitter.com/intent/tweet?text=" + encodeURIComponent(text);
+    $("timerCopyBtn").textContent = "結果をコピー";
+    $("timerCopyBtn").onclick = function () { copyText(text, this); };
+  }
+  timerMainBtn.addEventListener("click", function () {
+    if (timerState === "running") { stopTimerGame(); return; }
+    initAudio();
+    timerState = "running";
+    timerStart = performance.now();
+    timerResult.hidden = true;
+    timerShareRow.hidden = true;
+    timerDisplay.classList.remove("hidden-num");
+    timerMainBtn.textContent = "止める！";
+    timerTick();
+  });
+  $("openTimerBtn").addEventListener("click", openTimerGame);
+  $("openTimerBtn2").addEventListener("click", openTimerGame);
+  $("closeTimerBtn").addEventListener("click", closeTimerGame);
+
+  /* ---------------- main loop ---------------- */
+  var last = performance.now();
+  function frame(tms) {
+    var realDt = Math.min(.05, (tms - last) / 1000);
+    last = tms;
+    now += realDt;
+    update(realDt, realDt);
+    updateAudio();
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
