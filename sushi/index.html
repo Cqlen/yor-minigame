@@ -1,0 +1,804 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>回転寿司、最後の1貫</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@500;700&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --page:#e8e2d4; --page-ink:#3a332a;
+    --navy:#16283f; --navy2:#0f1d30; --red:#b3312c; --red-dark:#8e2622;
+    --gold:#e9b949; --gold-bright:#ffd968; --cream:#fdf6e3; --wood:#b07a45;
+    --ink:#2b2118;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --page:#10151d; --page-ink:#cfd6df; }
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{
+    font-family:"Zen Kaku Gothic New",system-ui,sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(179,49,44,.08), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(233,185,73,.10), transparent 45%),
+      var(--page);
+    color:var(--page-ink);
+    min-height:100dvh;
+    padding:14px 12px calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    display:flex; justify-content:center;
+  }
+  .wrap{ width:100%; max-width:560px; }
+  .card{
+    background:var(--navy); border-radius:22px; overflow:hidden;
+    box-shadow:0 18px 44px rgba(10,16,26,.35), 0 2px 0 rgba(255,255,255,.06) inset;
+  }
+
+  /* ---------- noren header ---------- */
+  .noren{
+    position:relative; text-align:center; color:#fff;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.16) 0 2px, transparent 2px 74px),
+      linear-gradient(180deg,#c23a34,#a02a26);
+    padding:16px 16px 20px;
+    border-bottom:6px solid #7c1f1c;
+  }
+  .noren .emblem{
+    width:44px;height:44px;margin:0 auto 6px;border:2.5px solid #fff;border-radius:50%;
+    display:grid;place-items:center;font-family:"Kaisei Decol",serif;font-weight:700;font-size:22px;line-height:1;
+  }
+  .noren h1{
+    margin:0;font-family:"Kaisei Decol",serif;font-weight:700;
+    font-size:clamp(26px,7.4vw,36px);letter-spacing:.06em;line-height:1.25;
+    text-shadow:0 2px 0 rgba(0,0,0,.25);
+  }
+  .noren p{ margin:5px 0 0;font-size:13.5px;font-weight:700;color:#ffe3d9;letter-spacing:.04em; }
+  .sound-btn{
+    position:absolute;top:12px;right:12px;min-height:36px;padding:6px 12px;
+    border:1.5px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(0,0,0,.18);
+    color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+  }
+
+  /* ---------- status ---------- */
+  .status{
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+    padding:10px 14px;background:var(--navy2);color:var(--cream);
+    font-size:13px;font-weight:700;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;
+    background:rgba(253,246,227,.1);border:1px solid rgba(253,246,227,.22);
+  }
+  .chip.gold{ background:rgba(233,185,73,.18);border-color:rgba(233,185,73,.55);color:var(--gold-bright); }
+  .dots{ display:inline-flex;gap:5px;margin-left:2px; }
+  .dots i{ width:10px;height:10px;border-radius:50%;background:rgba(253,246,227,.25);display:block; }
+  .dots i.on{ background:var(--gold); }
+  .dots i.done{ background:#7fb069; }
+  .status .spacer{ flex:1; }
+
+  /* ---------- stage ---------- */
+  .stage{ position:relative;height:308px;overflow:hidden;
+    background:linear-gradient(180deg,#243a56 0%,#1b2f47 46%,#16283f 100%); }
+  .plaques{ position:absolute;top:14px;left:0;right:0;display:flex;justify-content:space-evenly;pointer-events:none; }
+  .plaque{
+    writing-mode:vertical-rl;font-family:"Kaisei Decol",serif;font-weight:700;font-size:14px;letter-spacing:.28em;
+    color:#4a2f18;background:linear-gradient(180deg,#e7c48c,#d9ab68);
+    padding:10px 5px 12px;border-radius:3px;box-shadow:0 3px 6px rgba(0,0,0,.35);
+    border-top:5px solid #8a5a2b;
+  }
+  .plaque.hot{ background:linear-gradient(180deg,#ffe9a8,#f2cd6b);color:#6b4a00;border-top-color:var(--gold); }
+
+  .belt{
+    position:absolute;left:0;right:0;top:128px;height:104px;
+    background:
+      repeating-linear-gradient(115deg, rgba(255,255,255,.055) 0 14px, transparent 14px 34px),
+      linear-gradient(180deg,#3a4048,#262b31 55%,#1d2126);
+    border-top:4px solid #9aa3ad;border-bottom:4px solid #565e68;
+    box-shadow:0 10px 18px rgba(0,0,0,.45);
+  }
+  .belt.moving{ animation:beltmove .5s linear infinite; }
+  @keyframes beltmove{ from{ background-position:0 0,0 0; } to{ background-position:39px 0,0 0; } }
+
+  .target{
+    position:absolute;top:104px;left:50%;transform:translateX(-50%);
+    width:112px;height:152px;border:3px dashed var(--gold);border-radius:16px;
+    pointer-events:none;z-index:3;
+    box-shadow:0 0 0 4px rgba(233,185,73,.14), 0 0 22px rgba(233,185,73,.25) inset;
+  }
+  .target::before{
+    content:"目の前";position:absolute;top:-15px;left:50%;transform:translateX(-50%);
+    background:var(--gold);color:#4d3600;font-size:12px;font-weight:900;letter-spacing:.14em;
+    padding:3px 12px 3px 14px;border-radius:999px;white-space:nowrap;
+  }
+  .target::after{
+    content:"";position:absolute;bottom:-16px;left:50%;transform:translateX(-50%);
+    border:8px solid transparent;border-bottom:11px solid var(--gold);
+  }
+  .target.flash{ animation:targetflash .45s ease; }
+  @keyframes targetflash{ 0%{ box-shadow:0 0 0 10px rgba(255,217,104,.55);} 100%{ box-shadow:0 0 0 4px rgba(233,185,73,.14);} }
+
+  .plate{
+    position:absolute;top:134px;left:0;width:92px;height:92px;z-index:2;
+    will-change:transform;pointer-events:none;
+    filter:drop-shadow(0 7px 7px rgba(0,0,0,.45));
+  }
+  .plate svg{ width:100%;height:100%;display:block;overflow:visible; }
+  .plate.dim{ opacity:.32;transition:opacity .35s ease; }
+  .plate.caught{ z-index:5; }
+  .plate .sparkle{ animation:spark 1s ease-in-out infinite alternate;transform-origin:center; }
+  @keyframes spark{ from{ opacity:.35; } to{ opacity:1; } }
+
+  .counter{
+    position:absolute;left:0;right:0;bottom:0;height:58px;z-index:1;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.14) 0 2px, transparent 2px 92px),
+      linear-gradient(180deg,#c98d52,#a06a38 60%,#7e5227);
+    border-top:5px solid #e0aa6c;
+    box-shadow:0 -6px 14px rgba(0,0,0,.3);
+  }
+  .counter .dish{
+    position:absolute;bottom:12px;left:26px;width:40px;height:14px;border-radius:50%;
+    background:radial-gradient(ellipse at center,#3d2c1c 0 42%,#f4ead2 46% 100%);
+    box-shadow:0 3px 5px rgba(0,0,0,.4);
+  }
+  .counter .chopsticks{
+    position:absolute;bottom:16px;right:22px;width:86px;height:4px;border-radius:2px;
+    background:#5d3d1e;transform:rotate(-7deg);box-shadow:0 7px 0 #5d3d1e;
+  }
+  .stage-msg{
+    position:absolute;top:70px;left:0;right:0;text-align:center;z-index:4;pointer-events:none;
+    font-family:"Kaisei Decol",serif;font-weight:700;font-size:21px;color:var(--cream);
+    text-shadow:0 2px 8px rgba(0,0,0,.7);letter-spacing:.08em;min-height:28px;
+  }
+  .stage-msg.pop{ animation:pop .35s ease; }
+  @keyframes pop{ 0%{ transform:scale(.8);opacity:0;} 100%{ transform:scale(1);opacity:1;} }
+
+  /* ---------- control panel ---------- */
+  .panel{ padding:16px 16px 18px;background:linear-gradient(180deg,#1b2f47,var(--navy2));color:var(--cream); }
+  .howto{ margin:0 0 14px;padding:0;list-style:none;display:grid;gap:7px;font-size:14.5px;font-weight:700;line-height:1.55; }
+  .howto li{ display:flex;gap:10px;align-items:flex-start; }
+  .howto .n{
+    flex:none;width:22px;height:22px;border-radius:50%;background:var(--gold);color:#4d3600;
+    display:grid;place-items:center;font-size:13px;font-weight:900;margin-top:1px;
+  }
+  .howto b{ color:var(--gold-bright); }
+  .message{ min-height:52px;text-align:center;margin-bottom:12px; }
+  .message .head{ font-family:"Kaisei Decol",serif;font-size:24px;font-weight:700;line-height:1.35; }
+  .message .sub{ font-size:13.5px;color:#c9d4e2;margin-top:3px;font-weight:700;line-height:1.55; }
+  .message .head.gold-text{ color:var(--gold-bright); }
+
+  .big-btn{
+    display:block;width:100%;min-height:64px;border:none;border-radius:16px;cursor:pointer;
+    font:inherit;font-size:21px;font-weight:900;letter-spacing:.1em;color:#fff;
+    background:linear-gradient(180deg,#d6453f,var(--red) 55%,var(--red-dark));
+    box-shadow:0 6px 0 #6d1a17,0 12px 22px rgba(0,0,0,.4);
+    transition:transform .06s ease, box-shadow .06s ease, filter .15s ease;
+    touch-action:manipulation;user-select:none;-webkit-user-select:none;
+  }
+  .big-btn:active:not(:disabled){ transform:translateY(4px);box-shadow:0 2px 0 #6d1a17,0 6px 12px rgba(0,0,0,.4); }
+  .big-btn:disabled{ filter:grayscale(.55) brightness(.75);cursor:default; }
+  .big-btn.gold-btn{
+    background:linear-gradient(180deg,#f6cf62,var(--gold) 55%,#c9962a);color:#4d3600;
+    box-shadow:0 6px 0 #8a6414,0 12px 22px rgba(0,0,0,.4);
+  }
+  .big-btn.gold-btn:active:not(:disabled){ box-shadow:0 2px 0 #8a6414,0 6px 12px rgba(0,0,0,.4); }
+  .hint{ text-align:center;font-size:12px;color:#93a5ba;margin:10px 0 0;font-weight:700; }
+
+  /* ---------- final ---------- */
+  .final{ text-align:center; }
+  .final .best-plate{ width:148px;height:148px;margin:2px auto 4px;filter:drop-shadow(0 10px 12px rgba(0,0,0,.5)); }
+  .final .best-plate svg{ width:100%;height:100%;overflow:visible; }
+  .final .emoji-name{ font-size:19px;font-weight:900;letter-spacing:.06em; }
+  .final .headline{
+    font-family:"Kaisei Decol",serif;font-size:clamp(27px,7.6vw,34px);font-weight:700;line-height:1.35;margin:6px 0 2px;
+  }
+  .final .headline.gold-text{ color:var(--gold-bright); }
+  .title-badge{
+    display:inline-block;margin:10px auto 4px;padding:8px 20px;border-radius:999px;
+    border:2px solid var(--gold);color:var(--gold-bright);background:rgba(233,185,73,.12);
+    font-size:17px;font-weight:900;letter-spacing:.14em;
+  }
+  .title-comment{ font-size:13.5px;color:#c9d4e2;font-weight:700;margin:6px 0 0;line-height:1.6; }
+  .history{ display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:16px 0 4px; }
+  .history .h{
+    background:rgba(253,246,227,.08);border:1px solid rgba(253,246,227,.2);border-radius:12px;
+    padding:8px 12px;font-size:13px;font-weight:700;line-height:1.5;min-width:92px;
+  }
+  .history .h small{ display:block;color:#93a5ba;font-size:11px;letter-spacing:.1em; }
+  .history .h.best{ border-color:var(--gold);background:rgba(233,185,73,.16);color:var(--gold-bright); }
+  .btn-grid{ display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px; }
+  .sub-btn{
+    min-height:52px;border-radius:14px;cursor:pointer;font:inherit;font-size:15px;font-weight:900;letter-spacing:.04em;
+    border:2px solid rgba(253,246,227,.35);background:rgba(253,246,227,.07);color:var(--cream);
+    display:flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;
+    touch-action:manipulation;
+  }
+  .sub-btn:active{ transform:translateY(2px); }
+  .sub-btn.x-btn{ background:#000;border-color:#000;color:#fff; }
+  .sub-btn.wide{ grid-column:1 / -1; }
+
+  .ad{
+    margin-top:14px;border:1.5px dashed rgba(127,140,155,.6);border-radius:12px;
+    padding:14px;text-align:center;font-size:12px;font-weight:700;letter-spacing:.2em;color:#8b97a5;
+  }
+  .toast{
+    position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    transform:translate(-50%,16px);background:#10151d;color:#fff;font-weight:700;font-size:14px;
+    padding:12px 20px;border-radius:999px;box-shadow:0 10px 26px rgba(0,0,0,.4);
+    opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:50;
+    max-width:calc(100vw - 32px);text-align:center;
+  }
+  .toast.show{ opacity:1;transform:translate(-50%,0); }
+  [hidden]{ display:none !important; }
+  @media (prefers-reduced-motion: reduce){
+    .belt.moving{ animation:none; }
+    .plate .sparkle,.stage-msg.pop,.target.flash{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <main class="card">
+    <header class="noren">
+      <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true">音 ON</button>
+      <div class="emblem" aria-hidden="true">寿</div>
+      <h1>回転寿司、最後の1貫</h1>
+      <p>金色の皿の大トロは、もう1枚だけ。</p>
+    </header>
+
+    <div class="status" aria-label="進行状況">
+      <span class="chip">挑戦 <span id="roundLabel">– / 3</span>
+        <span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      </span>
+      <span class="chip gold" id="speedChip">流速 Lv.1</span>
+      <span class="spacer"></span>
+      <span class="chip" id="bestChip" hidden>ベスト：<span id="bestLabel"></span></span>
+    </div>
+
+    <section class="stage" id="stage" aria-label="回転寿司のレーン">
+      <div class="plaques" aria-hidden="true">
+        <span class="plaque">玉子</span>
+        <span class="plaque">サーモン</span>
+        <span class="plaque hot">大トロ</span>
+        <span class="plaque">マグロ</span>
+        <span class="plaque">かっぱ</span>
+      </div>
+      <div class="stage-msg" id="stageMsg"></div>
+      <div class="belt" id="belt"></div>
+      <div id="plates"></div>
+      <div class="target" id="target" aria-hidden="true"></div>
+      <div class="counter" aria-hidden="true"><span class="dish"></span><span class="chopsticks"></span></div>
+    </section>
+
+    <section class="panel">
+      <!-- start -->
+      <div id="startPanel">
+        <ul class="howto">
+          <li><span class="n">1</span><span>レーンを流れる皿の中に、<b>金色の皿（大トロ）</b>が1枚だけ混ざっています。</span></li>
+          <li><span class="n">2</span><span>「目の前」の枠に来た瞬間、<b>タップ1回</b>で皿を取ってください。</span></li>
+          <li><span class="n">3</span><span>挑戦は<b>3回</b>。回を追うごとに流速が上がります。ベスト結果で称号が決まります。</span></li>
+        </ul>
+        <button class="big-btn gold-btn" id="startBtn" type="button">いらっしゃい！始める</button>
+        <p class="hint">登録不要・30秒で終わります</p>
+      </div>
+
+      <!-- play / between rounds -->
+      <div id="playPanel" hidden>
+        <div class="message" aria-live="polite">
+          <div class="head" id="msgHead"></div>
+          <div class="sub" id="msgSub"></div>
+        </div>
+        <button class="big-btn" id="actionBtn" type="button">今だ！取る</button>
+        <p class="hint" id="playHint">レーンをタップしても取れます</p>
+      </div>
+
+      <!-- final -->
+      <div id="finalPanel" class="final" hidden>
+        <div class="best-plate" id="bestPlate" aria-hidden="true"></div>
+        <div class="emoji-name" id="bestEmojiName"></div>
+        <div class="headline" id="finalHeadline"></div>
+        <div><span class="title-badge" id="titleBadge"></span></div>
+        <p class="title-comment" id="titleComment"></p>
+        <div class="history" id="history"></div>
+        <div class="btn-grid">
+          <button class="sub-btn wide" id="retryBtn" type="button">もう一度挑戦する</button>
+          <button class="sub-btn" id="saveBtn" type="button">結果画像を保存</button>
+          <button class="sub-btn" id="copyBtn" type="button">結果をコピー</button>
+          <a class="sub-btn x-btn wide" id="shareBtn" href="#" target="_blank" rel="noopener">Xでシェアする</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="ad" aria-label="広告スペース">広告</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------------- data ---------------- */
+  var TYPES = {
+    otoro:  { name:"大トロ",     emoji:"🍣", kind:"nigiri", top:"#f6b8c1", stripe:"#fff0f2", plate:"#e9b949", rim:"#b8860b" },
+    salmon: { name:"サーモン",   emoji:"🍣", kind:"nigiri", top:"#f28c4b", stripe:"#ffd9bd", plate:"#fdf6e3", rim:"#b3312c" },
+    maguro: { name:"マグロ",     emoji:"🍣", kind:"nigiri", top:"#c22f3d", stripe:"#e58a93", plate:"#fdf6e3", rim:"#2c5f8a" },
+    hamachi:{ name:"ハマチ",     emoji:"🍣", kind:"nigiri", top:"#f3d9c8", stripe:"#e8a2a2", plate:"#fdf6e3", rim:"#3e7d4e" },
+    ebi:    { name:"エビ",       emoji:"🍤", kind:"ebi",    top:"#f6a35c", stripe:"#fff3e2", plate:"#fdf6e3", rim:"#b3312c" },
+    tamago: { name:"玉子",       emoji:"🥚", kind:"tamago", top:"#f7c948", stripe:"#e0a81e", plate:"#fdf6e3", rim:"#2c5f8a" },
+    ika:    { name:"イカ",       emoji:"🦑", kind:"nigiri", top:"#fbf7ee", stripe:"#d8cfc0", plate:"#fdf6e3", rim:"#3e7d4e" },
+    kappa:  { name:"かっぱ巻き", emoji:"🥒", kind:"maki",   top:"#5da85f", stripe:"#dff2d8", plate:"#fdf6e3", rim:"#b3312c" },
+    natto:  { name:"納豆巻き",   emoji:"🫘", kind:"maki",   top:"#a9805a", stripe:"#e8d9c2", plate:"#fdf6e3", rim:"#2c5f8a" },
+    gari:   { name:"ガリ",       emoji:"🫚", kind:"gari",   top:"#f7cdd3", stripe:"#efaeba", plate:"#fdf6e3", rim:"#999999" }
+  };
+  var SPEEDS = [400, 520, 650];           // px / sec, round 1..3
+  var SPEED_LABEL = ["流速 Lv.1・のんびり", "流速 Lv.2・ちょい速", "流速 Lv.3・本気"];
+  var SPACING = 124, PLATE = 92;
+  var TITLES = [
+    { title:"寿司職人の目",       comment:"金色の皿を見逃さない目。その一手は職人の域。" },
+    { title:"常連客",             comment:"あと一歩まで迫る、通い慣れた手つき。" },
+    { title:"フードファイター見習い", comment:"食べる気は十分。あとはタイミングだけ。" },
+    { title:"玉子専門",           comment:"玉子への愛は本物。大トロは次回に持ち越し。" }
+  ];
+
+  /* ---------------- dom ---------------- */
+  function $(id){ return document.getElementById(id); }
+  var stage=$("stage"), belt=$("belt"), platesEl=$("plates"), target=$("target"),
+      stageMsg=$("stageMsg"), roundLabel=$("roundLabel"), dots=$("dots").children,
+      speedChip=$("speedChip"), bestChip=$("bestChip"), bestLabel=$("bestLabel"),
+      startPanel=$("startPanel"), playPanel=$("playPanel"), finalPanel=$("finalPanel"),
+      msgHead=$("msgHead"), msgSub=$("msgSub"), actionBtn=$("actionBtn"), playHint=$("playHint"),
+      toast=$("toast");
+
+  /* ---------------- sushi drawing ---------------- */
+  function sushiSVG(key){
+    var t = TYPES[key], s = "";
+    s += '<svg viewBox="0 0 100 100" role="img" aria-label="'+t.name+'の皿">';
+    if(key==="otoro"){
+      s += '<circle cx="50" cy="52" r="47" fill="#f6cf62"/>';
+      s += '<circle cx="50" cy="52" r="47" fill="none" stroke="#a87b12" stroke-width="2.5"/>';
+      s += '<circle cx="50" cy="52" r="38" fill="#e9b949"/>';
+      s += '<circle cx="50" cy="52" r="38" fill="none" stroke="#fff3cf" stroke-width="2" stroke-dasharray="3 5"/>';
+      s += '<g class="sparkle" fill="#fff7d6">'
+         + '<path d="M14 22 l2.2 5.4 5.4 2.2 -5.4 2.2 -2.2 5.4 -2.2 -5.4 -5.4 -2.2 5.4 -2.2 Z"/>'
+         + '<path d="M84 14 l1.7 4.2 4.2 1.7 -4.2 1.7 -1.7 4.2 -1.7 -4.2 -4.2 -1.7 4.2 -1.7 Z"/>'
+         + '<path d="M88 76 l1.5 3.7 3.7 1.5 -3.7 1.5 -1.5 3.7 -1.5 -3.7 -3.7 -1.5 3.7 -1.5 Z"/></g>';
+    } else {
+      s += '<circle cx="50" cy="52" r="46" fill="'+t.plate+'"/>';
+      s += '<circle cx="50" cy="52" r="46" fill="none" stroke="#d8cdb4" stroke-width="2"/>';
+      s += '<circle cx="50" cy="52" r="39" fill="none" stroke="'+t.rim+'" stroke-width="3.5" stroke-dasharray="7 6"/>';
+      s += '<circle cx="50" cy="52" r="32" fill="#fffdf4"/>';
+    }
+    if(t.kind==="nigiri" || t.kind==="ebi"){
+      s += '<ellipse cx="50" cy="60" rx="27" ry="15" fill="#ffffff"/>';
+      s += '<ellipse cx="50" cy="60" rx="27" ry="15" fill="none" stroke="#e3dac6" stroke-width="1.6"/>';
+      s += '<path d="M20 56 Q22 38 50 37 Q78 38 80 56 Q78 66 50 66 Q22 66 20 56 Z" fill="'+t.top+'"/>';
+      s += '<path d="M20 56 Q22 38 50 37 Q78 38 80 56 Q78 66 50 66 Q22 66 20 56 Z" fill="none" stroke="rgba(0,0,0,.14)" stroke-width="1.6"/>';
+      var stripes = key==="ebi" ? [34,46,58,70] : [36,50,64];
+      for(var i=0;i<stripes.length;i++){
+        var x=stripes[i];
+        s += '<path d="M'+x+' 40 Q'+(x-3)+' 52 '+(x-1)+' 64" fill="none" stroke="'+t.stripe+'" stroke-width="3.4" stroke-linecap="round" opacity=".9"/>';
+      }
+      if(key==="ebi"){
+        s += '<path d="M78 44 q12 -8 13 3 q-6 6 -13 3 Z" fill="#e8734a"/>';
+      }
+      if(key==="otoro"){
+        s += '<path d="M28 47 Q50 41 72 47" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity=".85"/>';
+      }
+    } else if(t.kind==="tamago"){
+      s += '<ellipse cx="50" cy="63" rx="25" ry="13" fill="#ffffff"/>';
+      s += '<rect x="25" y="34" width="50" height="27" rx="5" fill="'+t.top+'"/>';
+      s += '<rect x="25" y="34" width="50" height="27" rx="5" fill="none" stroke="'+t.stripe+'" stroke-width="2"/>';
+      s += '<rect x="43" y="32" width="14" height="34" fill="#22301f"/>';
+    } else if(t.kind==="maki"){
+      var centers=[36,64];
+      for(var j=0;j<centers.length;j++){
+        var cx=centers[j];
+        s += '<circle cx="'+cx+'" cy="52" r="17" fill="#22301f"/>';
+        s += '<circle cx="'+cx+'" cy="52" r="13.5" fill="#ffffff"/>';
+        s += '<circle cx="'+cx+'" cy="52" r="6" fill="'+t.top+'"/>';
+        s += '<circle cx="'+(cx-2)+'" cy="50" r="2" fill="'+t.stripe+'"/>';
+      }
+    } else if(t.kind==="gari"){
+      s += '<path d="M28 58 q6 -14 20 -12 q16 -6 24 6 q6 12 -8 16 q-20 6 -32 -2 q-8 -4 -4 -8Z" fill="'+t.top+'"/>';
+      s += '<path d="M36 56 q12 -6 26 0 M40 63 q10 -4 20 0" fill="none" stroke="'+t.stripe+'" stroke-width="3" stroke-linecap="round"/>';
+    }
+    s += '</svg>';
+    return s;
+  }
+
+  /* ---------------- sound ---------------- */
+  var audioCtx=null, soundOn=true;
+  function beep(freq, dur, type, delay, vol){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==="suspended") audioCtx.resume();
+      var t0 = audioCtx.currentTime + (delay||0);
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type||"sine"; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(vol||0.12, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0); o.stop(t0+dur+0.02);
+    }catch(e){}
+  }
+  function sndGrab(){ beep(520,.09,"triangle",0,.14); beep(780,.1,"triangle",.06,.12); }
+  function sndWin(){ [659,784,988,1319].forEach(function(f,i){ beep(f,.22,"triangle",i*.1,.14); }); }
+  function sndClose(){ beep(587,.16,"triangle",0,.12); beep(880,.2,"triangle",.12,.12); }
+  function sndMiss(){ beep(392,.2,"sine",0,.1); beep(311,.3,"sine",.16,.1); }
+  $("soundBtn").addEventListener("click", function(){
+    soundOn=!soundOn;
+    this.textContent = soundOn ? "音 ON" : "音 OFF";
+    this.setAttribute("aria-pressed", String(soundOn));
+    if(soundOn) beep(880,.08,"triangle",0,.1);
+  });
+
+  /* ---------------- game state ---------------- */
+  var state = "idle";   // idle | flowing | caught | final
+  var round = 0;        // 0..2 during play
+  var results = [];
+  var seq = [];         // plate keys in arrival order
+  var goldIndex = 0;
+  var plateEls = [];
+  var leadX = 0, lastTs = 0, rafId = 0, roundElapsed = 0;
+
+  function shuffle(a){
+    a=a.slice();
+    for(var i=a.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var tmp=a[i];a[i]=a[j];a[j]=tmp; }
+    return a;
+  }
+
+  function buildSequence(){
+    var total = 15;
+    goldIndex = 6 + Math.floor(Math.random()*4); // 6..9
+    var near1 = shuffle(["salmon","maguro"]);
+    var near2 = shuffle(["hamachi","ebi"]);
+    var far = shuffle(["tamago","kappa","ika","natto","tamago","kappa","ika","tamago","natto","kappa","ika"]);
+    seq = [];
+    var fi = 0;
+    for(var i=0;i<total;i++){
+      var d = Math.abs(i-goldIndex);
+      if(d===0) seq.push("otoro");
+      else if(d===1) seq.push(near1[i<goldIndex?0:1]);
+      else if(d===2) seq.push(near2[i<goldIndex?0:1]);
+      else seq.push(far[fi++ % far.length]);
+    }
+  }
+
+  function renderPlates(){
+    platesEl.innerHTML = "";
+    plateEls = seq.map(function(key){
+      var el = document.createElement("div");
+      el.className = "plate";
+      el.innerHTML = sushiSVG(key);
+      platesEl.appendChild(el);
+      return el;
+    });
+  }
+
+  function centerX(){ return stage.clientWidth/2; }
+  function plateX(i){ return leadX - i*SPACING; }
+
+  function drawPlates(){
+    for(var i=0;i<plateEls.length;i++){
+      plateEls[i].style.transform = "translate("+(plateX(i)-PLATE/2)+"px,0)";
+    }
+  }
+
+  function updateStatus(){
+    roundLabel.textContent = (state==="idle" ? "–" : String(Math.min(round+1,3))) + " / 3";
+    speedChip.textContent = SPEED_LABEL[Math.min(round,2)];
+    for(var i=0;i<3;i++){
+      dots[i].className = i<results.length ? "done" : (state!=="idle" && i===round ? "on" : "");
+    }
+    if(results.length){
+      var b = bestResult();
+      bestChip.hidden = false;
+      bestLabel.textContent = TYPES[b.key].name;
+    } else {
+      bestChip.hidden = true;
+    }
+  }
+
+  function setStageMsg(text){
+    stageMsg.textContent = text;
+    stageMsg.classList.remove("pop");
+    void stageMsg.offsetWidth;
+    if(text) stageMsg.classList.add("pop");
+  }
+
+  function startGame(){
+    results = []; round = 0;
+    startPanel.hidden = true; finalPanel.hidden = true; playPanel.hidden = false;
+    startRound();
+  }
+
+  function startRound(){
+    buildSequence();
+    renderPlates();
+    leadX = -80;
+    drawPlates();
+    state = "flowing";
+    roundElapsed = 0;
+    belt.classList.add("moving");
+    belt.style.animationDuration = (SPACING/SPEEDS[round]*0.9).toFixed(3)+"s";
+    msgHead.textContent = (round+1)+"回目、いきます";
+    msgHead.className = "head";
+    msgSub.textContent = round===0 ? "金色の皿が「目の前」に来たらタップ！"
+                     : round===1 ? "流速アップ。金色の皿を狙って！"
+                     : "最終回。いちばん速いレーンです。";
+    actionBtn.disabled = false;
+    actionBtn.textContent = "今だ！取る";
+    actionBtn.className = "big-btn";
+    playHint.textContent = "レーンをタップしても取れます";
+    setStageMsg(round===2 ? "最終回！" : "");
+    updateStatus();
+    lastTs = 0;
+    cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function tick(ts){
+    if(state!=="flowing") return;
+    if(!lastTs) lastTs = ts;
+    var dt = Math.min((ts-lastTs)/1000, 0.05);
+    lastTs = ts;
+    roundElapsed += dt;
+    leadX += SPEEDS[round]*dt;
+    drawPlates();
+    // gold + 4 plates have passed the front: missed
+    if(plateX(goldIndex+4) >= centerX()){
+      finishRound(-1);
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function grab(){
+    if(state!=="flowing") return;
+    if(roundElapsed < 0.35) return;
+    var cx = centerX(), bestI = -1, bestD = 1e9;
+    for(var i=0;i<seq.length;i++){
+      var d = Math.abs(plateX(i)-cx);
+      if(d<bestD){ bestD=d; bestI=i; }
+    }
+    if(bestD > SPACING*0.62) bestI = -2; // whiff: nothing in front
+    finishRound(bestI);
+  }
+
+  function resultFor(index){
+    if(index===-1){
+      return { key:"gari", dist:99, score:0, headline:"大トロ、見送った…",
+               comment:"手が出なかった。最後の1貫は隣の席へ。" };
+    }
+    if(index===-2){
+      return { key:"gari", dist:98, score:0, headline:"空振り、ガリだけ",
+               comment:"目の前に何もなかった。ガリで口を整えよう。" };
+    }
+    var key = seq[index], name = TYPES[key].name;
+    var dist = Math.abs(index-goldIndex);
+    var early = index < goldIndex;
+    if(dist===0) return { key:key, dist:0, score:100, headline:"大トロ、確保！",
+      comment:"最後の1貫、見事に仕留めた。" };
+    if(dist===1) return { key:key, dist:1, score:70, headline:"あと一歩…"+name,
+      comment: early ? "金色の皿の直前。ほんの少し早かった。" : "金色の皿の直後。ほんの少し遅かった。" };
+    if(dist===2) return { key:key, dist:2, score:40, headline:name+"か、悪くない",
+      comment: early ? "美味しい。でも大トロは2枚先だった。" : "美味しい。でも大トロは2枚前に過ぎていた。" };
+    return { key:key, dist:dist, score:10, headline:name+"か…",
+      comment: early ? "大トロはまだ来ていなかった。" : "大トロはもう過ぎていた。" };
+  }
+
+  function finishRound(index){
+    state = "caught";
+    cancelAnimationFrame(rafId);
+    belt.classList.remove("moving");
+    var res = resultFor(index);
+    res.round = round+1;
+    results.push(res);
+
+    plateEls.forEach(function(el,i){
+      if(i===index){
+        el.classList.add("caught");
+        el.style.transition = "transform .45s cubic-bezier(.2,1.4,.4,1)";
+        el.style.transform = "translate("+(centerX()-PLATE/2)+"px,64px) scale(1.28)";
+      } else {
+        el.classList.add("dim");
+      }
+    });
+    target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+
+    if(res.dist===0){ sndWin(); setStageMsg("確保！"); }
+    else if(res.dist===1){ sndClose(); setStageMsg("惜しい！"); }
+    else { sndGrab(); if(res.dist>=90) sndMiss(); setStageMsg(""); }
+
+    msgHead.textContent = res.headline;
+    msgHead.className = "head" + (res.dist===0 ? " gold-text" : "");
+    msgSub.textContent = TYPES[res.key].emoji+" "+TYPES[res.key].name+"を獲得（"+res.score+"点）。"+res.comment;
+
+    if(round<2){
+      actionBtn.textContent = "次の皿へ（流速アップ）";
+      playHint.textContent = "あと"+(2-round)+"回挑戦できます";
+    } else {
+      actionBtn.textContent = "結果を見る";
+      playHint.textContent = "3回の挑戦が終わりました";
+    }
+    actionBtn.className = "big-btn gold-btn";
+    actionBtn.disabled = false;
+    updateStatus();
+  }
+
+  function bestResult(){
+    return results.slice().sort(function(a,b){ return b.score-a.score; })[0];
+  }
+  function titleFor(best){
+    if(best.dist===0) return TITLES[0];
+    if(best.dist===1) return TITLES[1];
+    if(best.dist===2) return TITLES[2];
+    return TITLES[3];
+  }
+  function shareText(){
+    var best = bestResult(), t = titleFor(best);
+    return "回転寿司、最後の1貫🍣 結果は【"+best.headline.replace(/！$/,"")+"】称号は「"+t.title+"」 #最後の1貫チャレンジ";
+  }
+
+  function showFinal(){
+    state = "final";
+    playPanel.hidden = true;
+    finalPanel.hidden = false;
+    var best = bestResult(), t = titleFor(best);
+    $("bestPlate").innerHTML = sushiSVG(best.key);
+    $("bestEmojiName").textContent = TYPES[best.key].emoji+" ベストは"+TYPES[best.key].name;
+    var fh = $("finalHeadline");
+    fh.textContent = best.headline;
+    fh.className = "headline" + (best.dist===0 ? " gold-text" : "");
+    $("titleBadge").textContent = "称号："+t.title;
+    $("titleComment").textContent = t.comment;
+    $("history").innerHTML = results.map(function(r){
+      return '<div class="h'+(r===best?' best':'')+'"><small>'+r.round+'回目</small>'
+           + TYPES[r.key].emoji+" "+TYPES[r.key].name+"<br>"+r.score+"点</div>";
+    }).join("");
+    $("shareBtn").href = "https://twitter.com/intent/tweet?text="+encodeURIComponent(shareText());
+    setStageMsg(best.dist===0 ? "大トロ、確保！" : "");
+    updateStatus();
+    if(best.dist===0) sndWin();
+  }
+
+  /* ---------------- result image ---------------- */
+  function saveImage(){
+    var best = bestResult(), t = titleFor(best);
+    var W=1080, H=1350;
+    var cv=document.createElement("canvas"); cv.width=W; cv.height=H;
+    var c=cv.getContext("2d");
+    c.fillStyle="#16283f"; c.fillRect(0,0,W,H);
+    c.fillStyle="#b3312c"; c.fillRect(0,0,W,210);
+    c.fillStyle="rgba(0,0,0,.16)";
+    for(var x=0;x<W;x+=110) c.fillRect(x,0,3,210);
+    c.fillStyle="#7c1f1c"; c.fillRect(0,210,W,10);
+    c.textAlign="center";
+    c.fillStyle="#ffffff";
+    c.font="700 74px 'Kaisei Decol', serif";
+    c.fillText("回転寿司、最後の1貫", W/2, 128);
+    c.font="700 34px 'Zen Kaku Gothic New', sans-serif";
+    c.fillStyle="#ffe3d9";
+    c.fillText("金色の皿の大トロは、もう1枚だけ。", W/2, 182);
+
+    // plate
+    var px=W/2, py=520, pr=215;
+    c.beginPath(); c.arc(px,py+14,pr,0,Math.PI*2); c.fillStyle="rgba(0,0,0,.35)"; c.fill();
+    c.beginPath(); c.arc(px,py,pr,0,Math.PI*2);
+    c.fillStyle = best.key==="otoro" ? "#e9b949" : "#fdf6e3"; c.fill();
+    c.lineWidth=6; c.strokeStyle = best.key==="otoro" ? "#a87b12" : "#d8cdb4"; c.stroke();
+    c.beginPath(); c.arc(px,py,pr-34,0,Math.PI*2);
+    c.setLineDash([16,14]); c.lineWidth=9;
+    c.strokeStyle = best.key==="otoro" ? "#fff3cf" : TYPES[best.key].rim; c.stroke();
+    c.setLineDash([]);
+    c.font="190px serif";
+    c.fillText(TYPES[best.key].emoji, px, py+72);
+
+    c.fillStyle="#fdf6e3";
+    c.font="900 44px 'Zen Kaku Gothic New', sans-serif";
+    c.fillText("ベストは"+TYPES[best.key].name, W/2, 850);
+    c.font="700 88px 'Kaisei Decol', serif";
+    c.fillStyle = best.dist===0 ? "#ffd968" : "#fdf6e3";
+    c.fillText(best.headline, W/2, 965);
+
+    // title badge
+    var label="称号："+t.title;
+    c.font="900 46px 'Zen Kaku Gothic New', sans-serif";
+    var tw=c.measureText(label).width+72;
+    var bx=(W-tw)/2, by=1015;
+    c.beginPath();
+    if(c.roundRect) c.roundRect(bx,by,tw,82,41); else c.rect(bx,by,tw,82);
+    c.fillStyle="rgba(233,185,73,.16)"; c.fill();
+    c.lineWidth=4; c.strokeStyle="#e9b949"; c.stroke();
+    c.fillStyle="#ffd968";
+    c.fillText(label, W/2, by+58);
+
+    c.font="700 36px 'Zen Kaku Gothic New', sans-serif";
+    c.fillStyle="#c9d4e2";
+    var hist = results.map(function(r){ return r.round+"回目 "+TYPES[r.key].name+" "+r.score+"点"; }).join("　／　");
+    c.fillText(hist, W/2, 1185);
+    c.fillStyle="#93a5ba";
+    c.font="700 34px 'Zen Kaku Gothic New', sans-serif";
+    c.fillText("#最後の1貫チャレンジ", W/2, 1265);
+
+    cv.toBlob(function(blob){
+      if(!blob){ showToast("画像を作れませんでした"); return; }
+      var url=URL.createObjectURL(blob);
+      var a=document.createElement("a");
+      a.href=url; a.download="saigo-no-ikkan.png";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+      showToast("結果画像を保存しました");
+    }, "image/png");
+  }
+
+  /* ---------------- toast / copy ---------------- */
+  var toastTimer=0;
+  function showToast(text){
+    toast.textContent=text;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){ toast.classList.remove("show"); }, 2400);
+  }
+  function copyResult(){
+    var text=shareText();
+    function done(){ showToast("結果をコピーしました"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else fallback();
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }
+      catch(e){ showToast("コピーできませんでした"); }
+      ta.remove();
+    }
+  }
+
+  /* ---------------- events ---------------- */
+  $("startBtn").addEventListener("click", function(){ beep(784,.1,"triangle",0,.1); startGame(); });
+  $("retryBtn").addEventListener("click", function(){ beep(784,.1,"triangle",0,.1); startGame(); });
+  $("saveBtn").addEventListener("click", saveImage);
+  $("copyBtn").addEventListener("click", copyResult);
+
+  actionBtn.addEventListener("click", function(){
+    if(state==="flowing"){ grab(); }
+    else if(state==="caught"){
+      if(round<2){ round++; startRound(); }
+      else showFinal();
+    }
+  });
+  stage.addEventListener("pointerdown", function(e){
+    if(state==="flowing"){ e.preventDefault(); grab(); }
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.code!=="Space" && e.code!=="Enter") return;
+    if(e.target && (e.target.tagName==="BUTTON" || e.target.tagName==="A")) return;
+    e.preventDefault();
+    if(state==="idle") startGame();
+    else if(state==="flowing") grab();
+    else if(state==="caught"){ if(round<2){ round++; startRound(); } else showFinal(); }
+  });
+  window.addEventListener("resize", function(){ if(state!=="flowing") drawPlates(); });
+
+  /* ---------------- idle preview ---------------- */
+  (function preview(){
+    seq = ["tamago","salmon","otoro","maguro","kappa"];
+    goldIndex = 2;
+    renderPlates();
+    leadX = centerX() + 2*SPACING;
+    drawPlates();
+    updateStatus();
+  })();
+})();
+</script>
+</body>
+</html>
