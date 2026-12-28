@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>雪だるま、3秒で作れ</title>
+<meta name="description" content="長押しで雪玉を大きくして、目標の大きさで止める。雪だるま完成度％を競うブラウザゲーム。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:linear-gradient(#0b1026,#1b2a52 55%,#dbeafe);color:#fff;min-height:100vh;text-align:center;overflow-x:hidden}
+main{max-width:480px;margin:0 auto;padding:24px 16px 32px}
+h1{font-size:30px;margin:8px 0 6px}
+.lead{color:#c7d2fe;margin:0 0 14px;line-height:1.6}
+.stage{position:relative;height:430px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:24px;overflow:hidden;touch-action:none;user-select:none}
+.snow{position:absolute;inset:0;background-image:radial-gradient(circle,#fff 1.5px,transparent 1.6px),radial-gradient(circle,#fff 1px,transparent 1.1px);background-size:90px 90px,55px 55px;background-position:0 0,25px 35px;opacity:.65;animation:fall 5s linear infinite}
+@keyframes fall{to{background-position:20px 90px,45px 90px}}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-55px;height:130px;background:#f8fafc;border-radius:50%}
+.target{position:absolute;left:50%;transform:translateX(-50%);border:3px dashed rgba(251,191,36,.95);border-radius:50%;pointer-events:none}
+.ball{position:absolute;left:50%;transform:translateX(-50%);background:radial-gradient(circle at 35% 30%,#fff,#e2e8f0 65%,#cbd5e1);border-radius:50%;box-shadow:0 10px 24px rgba(15,23,42,.25)}
+.eye{position:absolute;width:9px;height:9px;background:#111827;border-radius:50%}
+.nose{position:absolute;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:28px solid #f97316}
+.scarf{position:absolute;left:50%;transform:translateX(-50%);height:18px;background:#ef4444;border-radius:999px}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.pill{background:rgba(15,23,42,.55);padding:8px 12px;border-radius:999px}
+.message{position:absolute;top:58px;left:0;right:0;font-size:20px;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+button{border:0;border-radius:999px;padding:15px 22px;font-size:17px;font-weight:800;cursor:pointer}
+.primary{background:#fbbf24;color:#111827;width:100%;margin-top:16px}
+.primary:active{transform:scale(.98)}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;background:#fff;color:#111827}
+.row a{flex:1;background:#111827;color:#fff;text-decoration:none;border-radius:999px;padding:15px 10px;font-weight:800}
+.result{display:none;background:rgba(15,23,42,.72);border-radius:20px;padding:18px;margin-top:16px}
+.score{font-size:52px;font-weight:900;line-height:1}
+.title{font-size:22px;font-weight:900;margin:8px 0}
+.small{color:#c7d2fe;line-height:1.6}
+.ad{margin:22px auto 0;max-width:420px;padding:18px;border:1px dashed rgba(255,255,255,.45);border-radius:14px;color:#e0e7ff}
+a.back{color:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>⛄ 雪だるま、3秒で作れ</h1>
+<p class="lead">長押しで雪玉が大きくなります。<br>黄色い丸の大きさで離してください。胴体と頭、2回勝負です。</p>
+<div class="stage" id="stage">
+<div class="snow"></div><div class="ground"></div>
+<div class="hud"><span class="pill" id="round">胴体</span><span class="pill" id="timer">長押しスタート</span></div>
+<div class="message" id="message">画面を長押し！</div>
+<div class="target" id="target"></div>
+<div class="ball" id="bodyBall" style="display:none"></div>
+<div class="ball" id="headBall" style="display:none"></div>
+<div class="scarf" id="scarf" style="display:none"></div>
+<div class="eye" id="eyeL" style="display:none"></div><div class="eye" id="eyeR" style="display:none"></div><div class="nose" id="nose" style="display:none"></div>
+</div>
+<button class="primary" id="action">長押しで雪玉を大きくする</button>
+<section class="result" id="result">
+<div class="small">雪だるま完成度</div><div class="score" id="score"></div>
+<div class="title" id="rank"></div><div class="small" id="detail"></div>
+<div class="row"><a id="share" target="_blank" rel="noopener">Xで共有</a><button id="copy">結果をコピー</button></div>
+<div class="row"><button id="save">結果画像を保存</button><button id="retry">もう一回</button></div>
+</section>
+<div class="ad">広告枠</div>
+<p><a class="back" href="../">ほかのミニゲーム</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const stage=$('stage'),target=$('target'),bodyBall=$('bodyBall'),headBall=$('headBall');
+let phase=0,holding=false,start=0,size=30,raf=0,scores=[],sizes=[];
+const rounds=[
+ {name:'胴体',target:210,bottom:52,speed:95},
+ {name:'頭',target:132,bottom:238,speed:82}
+];
+function place(el,d,bottom){el.style.width=d+'px';el.style.height=d+'px';el.style.bottom=bottom+'px'}
+function setup(){
+ phase=0;scores=[];sizes=[];$('result').style.display='none';
+ bodyBall.style.display='none';headBall.style.display='none';
+ ['scarf','eyeL','eyeR','nose'].forEach(id=>$(id).style.display='none');
+ showRound();
+}
+function showRound(){
+ const r=rounds[phase];size=30;
+ $('round').textContent=(phase+1)+'/2 '+r.name;
+ $('timer').textContent='目標 '+r.target+'px';
+ $('message').textContent=r.name+'を長押しで作ろう';
+ $('action').textContent='長押しで雪玉を大きくする';
+ target.style.display='block';place(target,r.target,r.bottom);
+ const ball=phase===0?bodyBall:headBall;
+ ball.style.display='block';place(ball,size,r.bottom);
+}
+function tick(){
+ if(!holding)return;
+ const r=rounds[phase];
+ size=30+(performance.now()-start)/1000*r.speed;
+ const ball=phase===0?bodyBall:headBall;
+ place(ball,Math.min(size,330),r.bottom);
+ $('timer').textContent=Math.round(size)+'px';
+ if(size>=330){release();return}
+ raf=requestAnimationFrame(tick);
+}
+function press(e){
+ if(phase>1||holding)return;
+ e.preventDefault();holding=true;start=performance.now();
+ $('message').textContent='大きくなってる…！';
+ tick();
+}
+function release(){
+ if(!holding)return;
+ holding=false;cancelAnimationFrame(raf);
+ const r=rounds[phase];
+ const diff=Math.abs(size-r.target);
+ const score=Math.max(0,Math.round(100-diff*1.15));
+ scores.push(score);sizes.push(Math.round(size));
+ $('message').textContent=diff<=8?'ぴったり！':size<r.target?'ちょっと小さい':'ちょっと大きい';
+ phase++;
+ if(phase<2){setTimeout(showRound,650)}
+ else finish();
+}
+function finish(){
+ target.style.display='none';$('round').textContent='完成';$('timer').textContent='完成度を計算中';
+ $('message').textContent='雪だるま完成！';$('action').textContent='もう一回作る';
+ const body=sizes[0],head=sizes[1],bottom=52,headBottom=bottom+body*.82;
+ place(bodyBall,body,bottom);place(headBall,head,headBottom);
+ const cx=stage.clientWidth/2;
+ const scarf=$('scarf');scarf.style.display='block';scarf.style.width=(head*.95)+'px';scarf.style.bottom=(headBottom+8)+'px';
+ const eyeY=headBottom+head*.58;
+ $('eyeL').style.display='block';$('eyeL').style.left=(cx-head*.22)+'px';$('eyeL').style.bottom=eyeY+'px';
+ $('eyeR').style.display='block';$('eyeR').style.left=(cx+head*.14)+'px';$('eyeR').style.bottom=eyeY+'px';
+ $('nose').style.display='block';$('nose').style.left=(cx-2)+'px';$('nose').style.bottom=(headBottom+head*.42)+'px';
+ const total=Math.round((scores[0]+scores[1])/2);
+ const rank=total>=94?'雪だるま職人':total>=84?'冬の芸術家':total>=70?'味のある手作り感':total>=50?'雪玉2個': 'これは…雪の山？';
+ $('score').textContent=total+'％';$('rank').textContent=rank;
+ $('detail').textContent='胴体 '+scores[0]+'％ ／ 頭 '+scores[1]+'％';
+ const text='雪だるま完成度 '+total+'％『'+rank+'』でした⛄\n#雪だるま3秒チャレンジ #ブラウザゲーム\nhttps://cqlen.github.io/yor-minigame/yukidaruma/';
+ $('share').href='https://twitter.com/intent/tweet?text='+encodeURIComponent(text);
+ $('copy').onclick=async()=>{await navigator.clipboard.writeText(text);$('copy').textContent='コピーしました'};
+ $('save').onclick=()=>saveImage(total,rank);
+ $('result').style.display='block';
+ $('result').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function saveImage(total,rank){
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#0b1026');g.addColorStop(1,'#93c5fd');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ x.fillStyle='#f8fafc';x.beginPath();x.ellipse(540,1240,620,190,0,0,Math.PI*2);x.fill();
+ x.beginPath();x.arc(540,930,sizes[0]*1.15,0,Math.PI*2);x.fill();
+ x.beginPath();x.arc(540,930-sizes[0]*.95,sizes[1]*1.15,0,Math.PI*2);x.fill();
+ x.fillStyle='#fff';x.textAlign='center';x.font='bold 64px sans-serif';x.fillText('雪だるま、3秒で作れ',540,130);
+ x.font='900 150px sans-serif';x.fillText(total+'％',540,320);
+ x.font='bold 58px sans-serif';x.fillText(rank,540,410);
+ const a=document.createElement('a');a.download='yukidaruma-result.png';a.href=c.toDataURL('image/png');a.click();
+}
+const action=$('action');
+action.addEventListener('pointerdown',e=>{if(phase>1){setup();return}press(e)});
+action.addEventListener('pointerup',release);action.addEventListener('pointercancel',release);action.addEventListener('pointerleave',release);
+stage.addEventListener('pointerdown',press);stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+$('retry').onclick=setup;
+setup();
+</script>
+</body>
+</html>
