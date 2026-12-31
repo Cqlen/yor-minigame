@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>除夜の鐘、108回で止めろ</title>
+<meta name="description" content="どんどん速くなる除夜の鐘を、ぴったり108回で止めるブラウザゲーム。煩悩ゼロ度を競おう。">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;background:linear-gradient(#070b1d,#16204a 60%,#2b2350);color:#fff;min-height:100vh;text-align:center;overflow-x:hidden}
+main{max-width:480px;margin:0 auto;padding:24px 16px 32px}
+h1{font-size:30px;margin:8px 0 6px}
+.lead{color:#c7d2fe;margin:0 0 14px;line-height:1.6}
+.stage{position:relative;height:430px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:24px;overflow:hidden;touch-action:none;user-select:none;cursor:pointer}
+.stars{position:absolute;inset:0;background-image:radial-gradient(circle,#fff 1.3px,transparent 1.4px),radial-gradient(circle,#fde68a 1px,transparent 1.1px);background-size:80px 80px,52px 52px;background-position:0 0,22px 30px;opacity:.7}
+.moon{position:absolute;top:26px;right:34px;width:52px;height:52px;border-radius:50%;background:#fef3c7;box-shadow:0 0 34px rgba(253,230,138,.8)}
+.roof{position:absolute;left:50%;top:64px;transform:translateX(-50%);width:270px;height:26px;background:#3f2d20;border-radius:6px}
+.roof:before{content:"";position:absolute;left:50%;top:-30px;transform:translateX(-50%);border-left:150px solid transparent;border-right:150px solid transparent;border-bottom:34px solid #54382a}
+.pillar{position:absolute;top:90px;width:18px;height:250px;background:#4a3428;border-radius:4px}
+.pillar.l{left:70px}.pillar.r{right:70px}
+.bell-wrap{position:absolute;left:50%;top:88px;transform:translateX(-50%);transform-origin:50% 0}
+.bell-wrap.swing{animation:swing .5s ease-in-out}
+@keyframes swing{0%{transform:translateX(-50%) rotate(0)}30%{transform:translateX(-50%) rotate(4deg)}65%{transform:translateX(-50%) rotate(-3deg)}100%{transform:translateX(-50%) rotate(0)}}
+.bell{width:150px;height:170px;margin:0 auto;background:linear-gradient(90deg,#6b5a3e,#a68a5b 35%,#d9c08a 50%,#a68a5b 65%,#5d4c34);border-radius:70px 70px 18px 18px/90px 90px 18px 18px;box-shadow:inset 0 -18px 0 rgba(0,0,0,.25),0 18px 30px rgba(0,0,0,.35);position:relative}
+.bell:before{content:"";position:absolute;left:18px;right:18px;top:52px;height:8px;background:rgba(0,0,0,.22);border-radius:99px;box-shadow:0 44px 0 rgba(0,0,0,.18)}
+.bell:after{content:"";position:absolute;left:50%;top:118px;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.25)}
+.ground{position:absolute;left:-10%;right:-10%;bottom:-70px;height:130px;background:#111a3d;border-radius:50%}
+.count{position:absolute;left:0;right:0;bottom:44px;font-size:76px;font-weight:900;line-height:1;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.count small{font-size:26px}
+.hud{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:8px;font-weight:700;z-index:2}
+.pill{background:rgba(15,23,42,.6);padding:8px 12px;border-radius:999px}
+.message{position:absolute;top:52px;left:0;right:0;font-size:19px;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,.4);z-index:2}
+button{border:0;border-radius:999px;padding:15px 22px;font-size:17px;font-weight:800;cursor:pointer;font-family:inherit}
+.primary{background:#fbbf24;color:#111827;width:100%;margin-top:16px}
+.primary:active{transform:scale(.98)}
+.row{display:flex;gap:10px;margin-top:12px}
+.row button{flex:1;background:#fff;color:#111827}
+.row a{flex:1;background:#111827;color:#fff;text-decoration:none;border-radius:999px;padding:15px 10px;font-weight:800}
+.result{display:none;background:rgba(15,23,42,.78);border-radius:20px;padding:18px;margin-top:16px}
+.score{font-size:52px;font-weight:900;line-height:1}
+.title{font-size:22px;font-weight:900;color:#fde68a;margin:8px 0}
+.ad{margin-top:18px;border:1px dashed rgba(255,255,255,.35);border-radius:14px;padding:18px;color:#94a3b8;font-size:13px}
+.back{display:inline-block;margin-top:16px;color:#c7d2fe}
+</style>
+</head>
+<body>
+<main>
+<h1>🔔 除夜の鐘、108回で止めろ</h1>
+<p class="lead">鐘はどんどん速くなります。<br>ぴったり108回で止めて、煩悩をゼロに。</p>
+<div class="stage" id="stage">
+  <div class="stars"></div><div class="moon"></div>
+  <div class="hud"><span class="pill">目標 108回</span><span class="pill" id="best">自己ベスト —</span></div>
+  <div class="message" id="message">タップで鐘つき開始</div>
+  <div class="roof"></div><div class="pillar l"></div><div class="pillar r"></div>
+  <div class="bell-wrap" id="bellWrap"><div class="bell"></div></div>
+  <div class="ground"></div>
+  <div class="count"><span id="count">0</span><small> 回</small></div>
+</div>
+<button class="primary" id="mainBtn">鐘をつき始める</button>
+<div class="result" id="result">
+  <div class="score" id="score"></div>
+  <div class="title" id="title"></div>
+  <div id="detail"></div>
+  <div class="row">
+    <a id="share" href="#" target="_blank" rel="noopener">Xで共有</a>
+    <button id="copyBtn">結果をコピー</button>
+  </div>
+</div>
+<div class="ad">広告スペース</div>
+<a class="back" href="../">← よるのミニゲーム一覧へ</a>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let state="ready",count=0,timer=null,audio=null;
+let best=Number(localStorage.getItem("joya-best")||0);
+function showBest(){$("best").textContent=best?"自己ベスト "+best+"％":"自己ベスト —";}
+showBest();
+function tone(freq,dur,vol){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    const o=audio.createOscillator(),g=audio.createGain();
+    o.type="sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001,audio.currentTime+dur);
+    o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+dur);
+  }catch(e){}
+}
+function ring(){
+  count++;$("count").textContent=count;
+  const w=$("bellWrap");w.classList.remove("swing");void w.offsetWidth;w.classList.add("swing");
+  if(count%10===0)tone(196,0.7,0.12);
+  if(count>=140){finish();return;}
+  const interval=Math.max(26,95-count*0.62);
+  timer=setTimeout(ring,interval);
+}
+function start(){
+  state="playing";count=0;$("count").textContent="0";
+  $("result").style.display="none";
+  $("message").textContent="108回でタップ！";
+  $("mainBtn").textContent="今だ、止める！";
+  tone(147,1.2,0.15);
+  timer=setTimeout(ring,420);
+}
+function finish(){
+  clearTimeout(timer);state="done";
+  tone(98,1.8,0.2);
+  const diff=count-108,ad=Math.abs(diff);
+  const score=Math.max(0,Math.round(100-ad*2.2));
+  let title,msg;
+  if(ad===0){title="煩悩ゼロ、悟りの境地";msg="ぴったり108回。完璧な年越しです。";}
+  else if(ad<=2){title="ほぼ悟り";msg="あと少しで煩悩ゼロでした。";}
+  else if(ad<=5){title="煩悩、ほぼ消えた";msg="かなり良い鐘の止め方です。";}
+  else if(ad<=10){title="煩悩、だいぶ減った";msg="来年はもう少し近づけそうです。";}
+  else if(diff<0){title="煩悩、まだ残ってる";msg="早すぎました。煩悩が"+ad+"個残っています。";}
+  else{title="煩悩、増えちゃった";msg="つきすぎです。煩悩が"+ad+"個増えました。";}
+  if(score>best){best=score;localStorage.setItem("joya-best",best);showBest();}
+  $("message").textContent=count+"回でストップ";
+  $("mainBtn").textContent="もう一回つく";
+  $("score").textContent="煩悩ゼロ度 "+score+"％";
+  $("title").textContent=title;
+  $("detail").textContent=count+"回で止めました（"+(diff===0?"誤差なし":(diff>0?"+"+diff:""+diff)+"回")+"）。"+msg;
+  const text="除夜の鐘、108回で止めろ🔔\n"+count+"回でストップ、煩悩ゼロ度"+score+"％「"+title+"」でした。\nhttps://cqlen.github.io/yor-minigame/joya/\n#除夜の鐘108チャレンジ #ブラウザゲーム";
+  $("share").href="https://x.com/intent/post?text="+encodeURIComponent(text);
+  $("copyBtn").onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(text);$("copyBtn").textContent="コピーしました";};
+  $("result").style.display="block";
+}
+function tap(){ if(state==="playing")finish(); else start(); }
+$("stage").addEventListener("pointerdown",e=>{e.preventDefault();tap();});
+$("mainBtn").addEventListener("click",tap);
+</script>
+</body>
+</html>
